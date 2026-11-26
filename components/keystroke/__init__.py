@@ -1,5 +1,5 @@
 """
-keystroke_letter — 키 입력 리듬 캡처 (양방향 Streamlit 컴포넌트, 빌드 불필요)
+keystroke_letter: 키 입력 리듬 캡처 (양방향 Streamlit 컴포넌트, 빌드 불필요)
 
 브라우저에서 keydown/keyup 을 잡아 각 키의 누름시간(초)과 물리적 키 위치를 raw 스트로크 목록으로
 Python 에 돌려준다. 3개 피처(hold_std, left_cv, hold_p90) 요약은 logic.summarize_strokes 가 한다.
@@ -8,12 +8,14 @@ Python 에 돌려준다. 3개 피처(hold_std, left_cv, hold_p90) 요약은 logi
     {
         "submitId": float,          # 제출마다 고유 (app.py 에서 중복 처리 방지)
         "text": str,                # 답장 본문
-        "features": {5개 피처, 초 단위},
-        "rhythmScore": int,         # 참고용 휴리스틱 점수 (공식 점수 아님)
+        "features": [{"h": 누름시간(초), "k": 키}, ...],   # raw 스트로크 목록
+        "rhythmScore": int,         # 참고용 휴리스틱 점수 (모델 점수 아님)
+        "rawRhythmScore": int,      # rhythmScore 와 같은 값
         "cv": float,
         "avgInterval": float,       # ms
         "pauseCount": int,
         "backspaceCount": int,
+        "sampleSize": int,          # 전달한 스트로크 수
     }
 """
 import os

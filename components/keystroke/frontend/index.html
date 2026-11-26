@@ -64,7 +64,7 @@ const NON_PRINT = new Set([
 ]);
 
 let pending = {};       // code -> keydown time (ms, performance.now)
-let strokes = [];       // {down, up} in ms, printable keys only
+let strokes = [];       // {down, up, key}. 시각은 ms, 출력 가능한 키만
 let downSeq = [];       // 연속 keydown 시각 (ms) - 리듬 휴리스틱용
 let backspaceCount = 0;
 let lastNonce = null;
@@ -80,7 +80,7 @@ function median(a){
   const b=[...a].sort((x,y)=>x-y), m=Math.floor(b.length/2);
   return b.length%2 ? b[m] : (b[m-1]+b[m])/2;
 }
-function std(a){ // 표본 std (ddof=1) — pandas.std 기본과 동일
+function std(a){ // 표본 std (ddof=1). pandas.std 기본과 동일
   if(a.length<2) return 0;
   const m=mean(a);
   return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1));
@@ -94,7 +94,7 @@ function percentile(a, p){
   if(lo===hi) return b[lo];
   return b[lo] + (b[hi]-b[lo])*(idx-lo);
 }
-// 왼손 키(QWERTY 왼쪽 글자) — logic.py 의 LEFT_KEYS 와 반드시 동일
+// 왼손 키(QWERTY 왼쪽 위치). logic.py 의 LEFT_KEYS 와 같은 값. 판별은 logic.py 가 하고 여기서는 쓰지 않음
 const LEFT_KEYS = new Set("qwertasdfgzxcvb".split(""));
 // 키는 '입력된 글자'가 아니라 '물리적 위치'로 기록한다.
 // 한글 입력(IME) 중에는 ev.key 가 "Process" 나 한글 자모여서 영문 글자와 비교하면
@@ -103,14 +103,14 @@ const LEFT_KEYS = new Set("qwertasdfgzxcvb".split(""));
 function physicalKey(ev){
   return /^Key[A-Z]$/.test(ev.code) ? ev.code.slice(3).toLowerCase() : (ev.key || "");
 }
-// hold_time 정리 범위(초) — train_model.py 와 반드시 동일
+// hold_time 정리 범위(초). logic.py 의 HOLD_LO, HOLD_HI 와 같은 값. 정리는 logic.py 가 하고 여기서는 쓰지 않음
 const HOLD_LO = 0.03, HOLD_HI = 0.4;
 
-// ===== 피처 계산 (모두 '초' 단위로 반환) =====
+// ===== 전송 데이터 구성 (누름 시간은 '초' 단위) =====
 function computeFeatures() {
   const done = strokes.slice().sort((a,b)=>a.down-b.down);
-  // ★ 요약은 파이썬(logic.py)이 학습과 동일한 코드로 수행한다.
-  //   브라우저는 각 키의 누름시간(초)과 키 문자만 그대로 전달한다.
+  // 3개 피처 요약은 파이썬(logic.py 의 summarize_strokes)이 수행한다.
+  //   브라우저는 각 키의 누름시간(초)과 키 위치(physicalKey)만 그대로 전달한다.
   //   (명백한 오류값 h<0 또는 h>=3초 만 1차 제거, 정밀 정리[0.03~0.4]는 파이썬)
   const raw_strokes = done
     .map(s => ({ h: (s.up - s.down)/1000, k: (s.key||"").toLowerCase() }))
@@ -118,7 +118,7 @@ function computeFeatures() {
   const holds_s = raw_strokes.map(o => o.h);   // 표시용 샘플 수 계산에만 사용
   const features = raw_strokes;                // ← logic.predict_parkinson 이 요약
 
-  // 참고용 리듬 휴리스틱 (원본 computeLetterMetrics 방식, ms 기반)
+  // 참고용 리듬 휴리스틱 (logic.py 의 compute_letter_metrics 와 같은 방식, ms 기반)
   const intervals_ms = [];
   for (let i=1;i<downSeq.length;i++){
     const d = downSeq[i]-downSeq[i-1];

@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """
 힐링레터 파킨슨 선별 모델 학습 (요약 CSV 값 그대로 · 로지스틱 3변수)
-- 입력: 4th_FINAL_2nd_summary_variables_subject_85rows.csv  (발표에 쓴 확정 요약값)
+- 입력: 4th_FINAL_2nd_summary_variables_subject_85rows.csv  (참여자 단위 요약값 85행, 저장소에 없음)
 - 피처: hold_std, left_cv, hold_p90
 - 모델: 로지스틱 회귀 (스케일러 포함 Pipeline)
 - 점수: 100 x (1 - 파킨슨확률)   (+20 보정 없음)
 - 구간: 상한=민감도>=T 최소점 / 하한=특이도>=T 최대점 (회색지대>=5점, T=0.85부터)
 - 출력: parkinson_model_3features.pkl, ml_score_thresholds.json
-  ※ 브라우저(index.html)는 raw 키스트로크로 같은 3변수를 근사 계산한다.
-    요약값은 MIT 정제 파이프라인 산출물이라, 브라우저 근사값과 소폭 차이가 있을 수 있다
-    (상관 ~0.92). 발표·검증 수치는 이 요약값 기준으로 100% 일치한다.
+  ※ 앱에서는 브라우저(index.html)가 키별 누름 시간과 키 위치만 넘기고,
+    logic.py 의 summarize_strokes 가 같은 3변수를 계산한다.
+    학습에 쓴 요약값은 MIT 정제 파이프라인 산출물이라 앱의 계산값과 차이가 있을 수 있다
+    (상관 약 0.92, 발표 당시 기록). README 의 LOOCV 수치와 컷오프는 이 요약값 기준이다.
 """
 import os, json
 import numpy as np, pandas as pd, joblib
@@ -51,7 +52,7 @@ joblib.dump(model, os.path.join(BASE_DIR, "parkinson_model_3features.pkl"))
 classes = list(model.classes_)
 risk_class = True if True in classes else (1 if 1 in classes else classes[-1])
 risk_idx = classes.index(risk_class)
-# 컷오프는 LOOCV 확률로 계산 (발표 문서와 동일한 정직한 기준)
+# 컷오프는 전체 적합 확률이 아니라 LOOCV 확률로 계산
 score = 100 * (1 - proba_cv)
 
 # 3구간 컷오프: 상한=민감도>=T 최소, 하한=특이도>=T 최대, 회색지대>=5점

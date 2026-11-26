@@ -15,14 +15,14 @@
   A. 고정 3피처 + 로지스틱 회귀 LOOCV         (기존 수치 재현, 부트스트랩 신뢰구간 추가)
   B. 고정 3피처 + 로지스틱 회귀, 반복 5-fold  (분할 운에 따른 흔들림 확인)
   C. 고정 3피처 + 6개 모델 중 선택을 안쪽 CV에서  (모델 선택 편향만 제거)
-  D. 49개 후보 피처에서 선택 + 모델 선택을 모두 안쪽 CV에서  (피처 선택 편향까지 제거 = 파이프라인 전체의 정직한 추정)
+  D. 49개 후보 피처에서 선택 + 모델 선택을 모두 안쪽 CV에서  (피처 선택 편향까지 제거)
   E. 데이터셋 간 검증: CS2PD로 학습 → CS1PD로 평가, 그 반대  (수집 조건이 다른 집단으로의 일반화)
-  F. 라벨 순열검정: D와 같은 "선택 포함" 절차에서 라벨을 섞었을 때의 AUC 분포
+  F. 라벨 순열검정: 피처 선택(k=3)을 fold 안에서 하는 로지스틱 회귀에서 라벨을 섞었을 때의 AUC 분포
   G. SHAP: 학습에 쓰지 않은 사람(out-of-fold)에 대해 계산, 선형 모델과 랜덤포레스트 비교
 
 [실행]
     python evaluation/nested_cv_shap.py --csv <요약 CSV 경로>
-    (scikit-learn 1.7.2, shap 0.54 에서 확인. 전체 약 5~10분, CPU)
+    (scikit-learn 1.7.2, shap 0.54 에서 확인. CPU로 약 3분)
 """
 import argparse
 import json
@@ -70,7 +70,7 @@ N_PERM = 200
 
 
 # ---------------------------------------------------------------------------
-# 모델 후보 (README의 "6개 후보 모델"에 대응)
+# 모델 후보 (README 의 6개 모델 비교에 대응)
 # ---------------------------------------------------------------------------
 def candidate_grid(with_selection: bool):
     """GridSearchCV용 파라미터 그리드. 파이프라인의 'clf' 단계를 통째로 바꿔 가며 비교한다."""
@@ -307,7 +307,7 @@ def main():
     auc_loo = roc_auc_score(y, p_loo)
     lo, hi = bootstrap_auc_ci(y, p_loo)
     results["A_fixed3_lr_loocv"] = {"auc": round(float(auc_loo), 4), "bootstrap_95ci": [round(lo, 3), round(hi, 3)]}
-    print(f"  [A] LOOCV AUC {auc_loo:.3f} (95% CI {lo:.3f}–{hi:.3f})")
+    print(f"  [A] LOOCV AUC {auc_loo:.3f} (95% CI {lo:.3f}~{hi:.3f})")
 
     # B. 반복 5-fold
     rskf = RepeatedStratifiedKFold(n_splits=5, n_repeats=10, random_state=SEED)

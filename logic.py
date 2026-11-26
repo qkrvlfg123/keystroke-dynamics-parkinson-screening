@@ -1,5 +1,5 @@
 """
-힐링레터 — 핵심 계산 로직 (통합본)
+힐링레터 계산 로직: 키 입력 요약, 모델 예측, 점수 구간, 편지 리듬·게임 점수
 """
 from __future__ import annotations
 
@@ -44,9 +44,9 @@ HEAL_LETTERS = [
 ]
 
 # ---------- raw 키스트로크 → 요약 ----------
-# 학습 데이터(MIT 요약 CSV)의 변수 정의를 따라 브라우저 입력에서 같은 3변수를 근사 계산한다:
+# 학습 데이터(MIT 요약 CSV)의 변수 정의를 따라 브라우저가 넘긴 입력에서 같은 3변수를 근사 계산한다:
 #   · 정리 범위 : hold_time ∈ [0.03, 0.4] 초
-#   · 왼손 키   : QWERTY 왼쪽 글자 (q w e r t a s d f g z x c v b)
+#   · 왼손 키   : QWERTY 왼쪽 위치의 키 (q w e r t a s d f g z x c v b). 브라우저가 event.code 로 판별해 넘긴다
 #   · hold_std  : 누름시간 표본표준편차(ddof=1)
 #   · hold_p90  : 누름시간 90퍼센타일(numpy 선형보간)
 #   · left_cv   : 왼손 누름시간의 변동계수 (std(ddof=1)/mean)
@@ -55,7 +55,7 @@ HOLD_LO, HOLD_HI = 0.03, 0.4
 MIN_LEFT_STROKES = 5   # 왼손 타수가 이보다 적으면 변동계수를 계산하지 않는다
 
 def summarize_strokes(strokes):
-    """브라우저가 넘긴 raw 스트로크 리스트를 학습과 동일하게 요약한다.
+    """브라우저가 넘긴 raw 스트로크 리스트를 학습 데이터의 변수 정의에 맞춰 요약한다.
     strokes: [{"h": hold_seconds, "k": key_char}, ...]
     반환: (features_dict, 유효_타수)
     """
@@ -83,17 +83,16 @@ def summarize_strokes(strokes):
 
 
 # ---------- 머신러닝 예측 함수 ----------
-# 학습에 사용된 핵심 변수 3개 순서 (train_model.py 와 반드시 동일)
+# 학습에 사용된 변수 3개의 순서 (train_model.py 의 FEATURES 와 같아야 함)
 FEATURE_ORDER = [
     'hold_std',   # 키 누름시간 표준편차
     'left_cv',    # 왼손 키 hold_time 변동계수 (좌우 비대칭)
     'hold_p90',   # 키 누름시간 90퍼센타일
 ]
 
-# 학습 데이터(MIT)의 hold 계열은 모두 '초' 단위(대략 0.05~0.35초).
-# 컴포넌트가 실수로 밀리초(ms)로 넘기면 값이 1000배가 되어 모델이 붕괴한다.
-# (검증: ms로 넘기면 전원 점수 33~49로 몰려 모두 파킨슨 판정)
-# 아래 가드는 hold_mean 이 초 단위로는 불가능한 크기일 때 ms 로 보고 보정한다.
+# 학습 데이터(MIT)의 hold 계열은 모두 '초' 단위.
+# 밀리초(ms)로 넘어오면 값이 1000배가 되어 모델 입력 범위를 벗어난다.
+# 아래 가드는 hold_p90 이 초 단위로는 나올 수 없는 크기일 때 ms 로 보고 보정한다.
 _HOLD_MAX_SECONDS = 3.0  # 사람이 키를 3초 이상 누르고 있을 일은 없음
 
 
@@ -121,7 +120,7 @@ def predict_parkinson(features_dict):
     if parkinson_model is None:
         return 50
 
-    # 브라우저가 raw 스트로크 리스트를 넘기면 학습과 동일하게 요약한다.
+    # 브라우저가 raw 스트로크 리스트를 넘기면 summarize_strokes 로 요약한다.
     if isinstance(features_dict, (list, tuple)):
         summarized, n_kept = summarize_strokes(features_dict)
         features_dict = summarized
@@ -145,7 +144,7 @@ def predict_parkinson(features_dict):
     risk_idx = classes.index(risk_class)
 
     # 파킨슨 의심 확률 → 안정도 점수 = 100 x (1 - 위험확률)  (높을수록 안정)
-    #   ※ 기존의 +20 보정은 제거함 (우리 점수 체계로 통일)
+    #   ※ +20 보정은 쓰지 않음
     prob = parkinson_model.predict_proba(df_input)[0][risk_idx]
     final_score = int(round(100 * (1 - prob)))
     final_score = max(0, min(100, final_score))
@@ -187,7 +186,7 @@ def band_for(score):
             return {"label": "상담 권장", "cls": "alert"}
         return {"label": "관찰 필요", "cls": "watch"}
 
-    # 기준 파일이 없을 경우 fallback (우리 기본 컷오프)
+    # 기준 파일이 없을 경우 fallback (ml_score_thresholds.json 과 같은 값)
     if score >= 66.6:
         return {"label": "안정", "cls": "safe"}
     if score > 49.9:
