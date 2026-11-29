@@ -12,6 +12,7 @@
 - 수치 옆의 **(코드)** 는 이 저장소 스크립트와 `results/`의 JSON으로 확인되는 값, **(기록)** 은 발표 당시 자료에만 남은 값.
 - **직접 써 보기: https://keystroke-dynamics-parkinson-screening.streamlit.app** (PC 키보드 기준. 한동안 접속이 없으면 잠들어 있어 첫 화면이 뜨는 데 30초쯤 걸린다)
 - 같은 내용의 PDF 보고서: [`docs/final_report.pdf`](./docs/final_report.pdf)
+- 발표 자료 발췌: [`docs/presentation_excerpt.pdf`](./docs/presentation_excerpt.pdf) (배경 · 데이터 · 모델링 · 검증 25장. 수치는 발표 당시 값으로, 이 보고서의 변경 전 값과 같다)
 
 ---
 
@@ -675,7 +676,7 @@ parkinson_model_3features.pkl   학습된 모델 (수정 후)
 ml_score_thresholds.json        점수 구간 컷오프 (수정 후)
 components/keystroke/           키 입력 시각 수집 컴포넌트
 report_pdf.py, charts.py, styles.py   PDF 리포트, 추세 그래프, 화면 스타일
-docs/                           이 보고서의 PDF, 모델링 파트 발표 자료(PDF), 그림
+docs/                           이 보고서의 PDF, 발표 자료 발췌(PDF), 모델링 파트 발표 자료(PDF), 그림
 *.png                           앱 이미지
 ```
 
