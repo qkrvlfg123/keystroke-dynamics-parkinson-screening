@@ -257,5 +257,51 @@
         "min": 0.1267
       }
     }
+  },
+  "raw_cause_check": {
+    "fixed_pID": [
+      1034
+    ],
+    "letter_keys_of_fixed": {
+      "1034": {
+        "upper": 1227,
+        "lower": 13
+      }
+    },
+    "upper_share_other_participants": 0.0136,
+    "participants_with_more_upper_than_lower": [
+      72,
+      1034
+    ],
+    "approx_left_cv_case_insensitive": {
+      "1034": 0.193
+    },
+    "approx_right_cv_case_insensitive": {
+      "1034": 0.231
+    },
+    "approx_vs_recorded_left_cv_other_participants": {
+      "pearson_r": 0.959,
+      "max_abs_diff": 0.121
+    },
+    "sensitivity": {
+      "0 (기록된 값)": {
+        "loocv_auc": 0.8599,
+        "score_of_fixed_participant": [
+          99.9
+        ]
+      },
+      "결측 (채택)": {
+        "loocv_auc": 0.8743,
+        "score_of_fixed_participant": [
+          84.8
+        ]
+      },
+      "근사 재계산값": {
+        "loocv_auc": 0.866,
+        "score_of_fixed_participant": [
+          94.8
+        ]
+      }
+    }
   }
 }

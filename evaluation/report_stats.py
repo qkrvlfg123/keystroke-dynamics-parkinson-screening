@@ -83,6 +83,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", required=True)
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "report_stats.json"))
+    ap.add_argument("--raw", default=None, help="원시 키 입력 CSV (선택). 주면 손 구분 실패의 원인과 민감도를 계산")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     rng = np.random.default_rng(SEED)
@@ -282,6 +283,40 @@ def main():
     ax.set_title("점수 분포와 3구간 컷오프")
     ax.legend(loc="upper right")
     fig.savefig(os.path.join(OUT, "score_distribution_cutoff.png"), facecolor="white"); plt.close(fig)
+
+    # 8) 원시 키 입력으로 원인 확인 (선택). 왼손 · 오른손 구분은 소문자 키 이름 기준인데, 해당 참여자의 키 이름은 대문자
+    if args.raw:
+        rawk = pd.read_csv(args.raw, low_memory=False)
+        key = rawk["key"].astype(str)
+        cnt = pd.DataFrame({"pID": rawk["pID"], "upper": key.str.fullmatch(r"[A-Z]"), "lower": key.str.fullmatch(r"[a-z]")}).groupby("pID").sum()
+        fixed_ids = [int(v) for v in df_raw.loc[zero, "pID"]]
+        left_keys, right_keys = set("qwertasdfgzxcvb"), set("yuiophjklnm")
+        ok = rawk[(rawk["hold_time"] > 0) & (rawk["hold_time"] < 1)]
+        cvf = lambda v: float(v.std(ddof=1) / v.mean()) if len(v) > 1 else float("nan")
+        mine = ok[ok["key"].astype(str).str.lower().isin(left_keys)].groupby("pID")["hold_time"].apply(cvf)
+        mine_r = ok[ok["key"].astype(str).str.lower().isin(right_keys)].groupby("pID")["hold_time"].apply(cvf)
+        chk = df_raw.set_index("pID")[["left_cv"]].join(mine.rename("approx")).drop(index=fixed_ids).dropna()
+        approx = {pid: round(float(mine.get(pid, np.nan)), 3) for pid in fixed_ids}
+        sens = {}
+        for name, val in (("0 (기록된 값)", 0.0), ("결측 (채택)", np.nan), ("근사 재계산값", None)):
+            X3 = df_raw[FEATURES].copy()
+            for pid in fixed_ids:
+                X3.loc[df_raw["pID"] == pid, "left_cv"] = approx[pid] if val is None else val
+            p3 = loocv_prob(LogisticRegression(C=1.0, max_iter=5000, random_state=SEED), X3, y)
+            sens[name] = {"loocv_auc": round(float(roc_auc_score(y, p3)), 4),
+                          "score_of_fixed_participant": [round(float(v), 1) for v in (100 * (1 - p3))[zero]]}
+        out["raw_cause_check"] = {
+            "fixed_pID": fixed_ids,
+            "letter_keys_of_fixed": {str(pid): {"upper": int(cnt.loc[pid, "upper"]), "lower": int(cnt.loc[pid, "lower"])} for pid in fixed_ids},
+            "upper_share_other_participants": round(float(cnt.drop(index=fixed_ids)["upper"].sum() / cnt.drop(index=fixed_ids)[["upper", "lower"]].sum().sum()), 4),
+            "participants_with_more_upper_than_lower": [int(i) for i in cnt.index[cnt["upper"] > cnt["lower"]]],
+            "approx_left_cv_case_insensitive": approx,
+            "approx_right_cv_case_insensitive": {pid: round(float(mine_r.get(pid, np.nan)), 3) for pid in fixed_ids},
+            "approx_vs_recorded_left_cv_other_participants": {"pearson_r": round(float(np.corrcoef(chk["approx"], chk["left_cv"])[0, 1]), 3),
+                                                             "max_abs_diff": round(float((chk["approx"] - chk["left_cv"]).abs().max()), 3)},
+            "sensitivity": sens,
+        }
+        print(json.dumps(out["raw_cause_check"], ensure_ascii=False))
 
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)

@@ -5,6 +5,7 @@
   docs/img/feature_selection_freq.png   단계 D에서 피처가 뽑힌 비율 (50번 중)
   docs/img/model_selection_counts.png   단계 C · D에서 안쪽 CV가 고른 모델
   docs/img/shap_mean_vs_median.png      out-of-fold SHAP의 평균과 중앙값 (로지스틱 회귀)
+  docs/img/nested_cv_auc.png            검증 방식별 AUC 분포 (nested_cv_shap.py 가 만든 그림을 같은 값으로 다시 그림)
 
 [실행] python evaluation/report_figures.py
 """
@@ -100,6 +101,30 @@ def main():
     ax.legend(loc="upper right")
     ax.grid(axis="x", visible=False)
     save(fig, "shap_mean_vs_median.png")
+
+    # 4) 검증 방식별 AUC 분포 (바깥 폴드 50개)
+    stages = [("B. 고정 3피처\n로지스틱", r["B_fixed3_lr_repeated_5fold"]["fold_aucs"]),
+              ("C. 고정 3피처\n모델 선택", r["C_nested_model_selection_fixed3"]["outer_fold_aucs"]),
+              ("D. 피처 선택\n+ 모델 선택", r["D_nested_feature_and_model_selection"]["outer_fold_aucs"])]
+    loocv = r["A_fixed3_lr_loocv"]["auc"]
+    jit = np.random.default_rng(0)
+    fig, ax = plt.subplots(figsize=(6.6, 3.8))
+    for i, (lab, v) in enumerate(stages):
+        v = np.asarray(v, dtype=float)
+        ax.boxplot(v, positions=[i], widths=0.5, showfliers=False, patch_artist=True,
+                   boxprops=dict(facecolor="white", edgecolor=C1, linewidth=1.5), medianprops=dict(color=C1, linewidth=2),
+                   whiskerprops=dict(color=C1), capprops=dict(color=C1))
+        ax.scatter(i + jit.uniform(-0.17, 0.17, len(v)), v, s=11, color=C1, alpha=0.5, linewidths=0, zorder=3)
+        ax.text(i, 1.035, f"평균 {v.mean():.3f}", ha="center", va="bottom", fontsize=9, fontweight="bold", color=INK)
+    ax.axhline(loocv, color=C2, lw=1.2, ls="--")
+    ax.text(-0.47, loocv - 0.012, f"A. LOOCV {loocv:.3f}", fontsize=8.5, color=INK, ha="left", va="top")
+    ax.axhline(0.5, color=AXIS, lw=1, ls=":")
+    ax.set_xticks(range(len(stages))); ax.set_xticklabels([s_[0] for s_ in stages], color=INK)
+    ax.set_xlim(-0.5, len(stages) - 0.5); ax.set_ylim(0.42, 1.1)
+    ax.set_ylabel("평가 폴드 AUC (5겹 × 10회 반복)")
+    ax.set_title("검증 방식별 AUC — 고르는 과정을 교차검증 안에 넣을수록 낮아지는 값")
+    ax.grid(axis="x", visible=False)
+    save(fig, "nested_cv_auc.png")
 
 
 if __name__ == "__main__":
