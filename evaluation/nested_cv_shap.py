@@ -290,7 +290,11 @@ def main():
     ap.add_argument("--csv", required=True, help="참여자 단위 요약 CSV (85명)")
     args = ap.parse_args()
 
-    df = pd.read_csv(args.csv)
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from data_clean import clean_summary
+    # 손 구분 계산이 되지 않은 참여자 1명의 손 관련 지표를 결측으로 바꾼다 (data_clean.py 참고)
+    df = clean_summary(pd.read_csv(args.csv))
     y = df["gt"].astype(int).to_numpy()
     cand = [c for c in df.columns if c not in NON_TYPING]
     print(f"참여자 {len(df)}명 (PD {y.sum()} / 대조군 {len(y) - y.sum()}), 후보 타이핑 지표 {len(cand)}개")

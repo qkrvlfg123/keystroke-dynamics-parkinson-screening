@@ -12,7 +12,7 @@
     학습에 쓴 요약값은 MIT 정제 파이프라인 산출물이라 앱의 계산값과 차이가 있을 수 있다
     (상관 약 0.92, 발표 당시 기록). README 의 LOOCV 수치와 컷오프는 이 요약값 기준이다.
 """
-import os, json
+import os, sys, json
 import numpy as np, pandas as pd, joblib
 from sklearn.model_selection import LeaveOneOut, cross_val_predict
 from sklearn.pipeline import Pipeline
@@ -23,10 +23,13 @@ from sklearn.metrics import (roc_auc_score, accuracy_score, recall_score,
                              confusion_matrix)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CSV = os.path.join(BASE_DIR, "4th_FINAL_2nd_summary_variables_subject_85rows.csv")
+CSV = sys.argv[1] if len(sys.argv) > 1 else os.path.join(BASE_DIR, "4th_FINAL_2nd_summary_variables_subject_85rows.csv")
 FEATURES = ["hold_std", "left_cv", "hold_p90"]
 
-df = pd.read_csv(CSV)
+from data_clean import clean_summary
+
+# 손 구분 계산이 되지 않은 참여자 1명의 left_cv(=0)를 결측으로 바꾼다 (data_clean.py 참고)
+df = clean_summary(pd.read_csv(CSV))
 X, y = df[FEATURES], df["gt"]
 yb = y.astype(int).values
 

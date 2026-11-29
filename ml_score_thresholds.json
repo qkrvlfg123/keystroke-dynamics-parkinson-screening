@@ -1,6 +1,6 @@
 {
-  "upper": 66.6,
-  "lower": 49.9,
+  "upper": 66.2,
+  "lower": 52.2,
   "target": 0.85,
   "risk_class": "True",
   "scoring": "score=100*(1-prob_PD)",

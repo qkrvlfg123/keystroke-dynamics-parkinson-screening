@@ -1,5 +1,5 @@
 {
-  "sklearn_version": "1.9.0",
+  "sklearn_version": "1.7.2",
   "seed": 42,
   "n_boot": 2000,
   "data_check": {
@@ -10,7 +10,7 @@
     "duplicate_pID": 0,
     "missing_in_3_features": {
       "hold_std": 0,
-      "left_cv": 0,
+      "left_cv": 1,
       "hold_p90": 0
     },
     "by_dataset": {
@@ -38,15 +38,15 @@
         "pointbiserial_r": 0.54
       },
       "left_cv": {
-        "median_pd": 0.2832,
+        "median_pd": 0.2858,
         "median_control": 0.2149,
-        "mean_pd": 0.2899,
+        "mean_pd": 0.2969,
         "mean_control": 0.218,
-        "mannwhitney_p": 1.63e-06,
-        "welch_t_p": 6.04e-05,
-        "cohens_d": 0.943,
-        "auc_single_feature": 0.802,
-        "pointbiserial_r": 0.431
+        "mannwhitney_p": 3.9e-07,
+        "welch_t_p": 2.96e-06,
+        "cohens_d": 1.137,
+        "auc_single_feature": 0.822,
+        "pointbiserial_r": 0.498
       },
       "hold_p90": {
         "median_pd": 0.1904,
@@ -61,131 +61,201 @@
       }
     },
     "vif_among_3": {
-      "hold_std": 4.22,
+      "hold_std": 4.28,
       "left_cv": 1.29,
-      "hold_p90": 3.7
+      "hold_p90": 3.75
     },
     "spearman": {
-      "hold_std vs left_cv": 0.458,
+      "hold_std vs left_cv": 0.436,
       "hold_std vs hold_p90": 0.856,
-      "left_cv vs hold_p90": 0.285
+      "left_cv vs hold_p90": 0.259
     }
   },
   "incremental_loocv_auc": {
     "hold_std": 0.7973,
-    "hold_std + left_cv": 0.8499,
-    "hold_std + left_cv + hold_p90": 0.8599
+    "hold_std + left_cv": 0.8583,
+    "hold_std + left_cv + hold_p90": 0.8743
   },
   "model_comparison_loocv": {
     "로지스틱 회귀": {
-      "loocv_auc": 0.8599,
+      "loocv_auc": 0.8743,
       "ci95": [
-        0.766,
-        0.933
+        0.789,
+        0.942
       ]
     },
     "RBF-SVM": {
-      "loocv_auc": 0.845,
+      "loocv_auc": 0.8151,
       "ci95": [
-        0.749,
-        0.928
+        0.705,
+        0.907
       ]
     },
     "가우시안 NB": {
-      "loocv_auc": 0.8472,
+      "loocv_auc": 0.8367,
       "ci95": [
-        0.751,
-        0.929
+        0.74,
+        0.919
       ]
     },
     "KNN (k=5)": {
-      "loocv_auc": 0.8117,
+      "loocv_auc": 0.7951,
       "ci95": [
-        0.714,
-        0.902
+        0.694,
+        0.888
       ]
     },
     "랜덤포레스트": {
-      "loocv_auc": 0.773,
+      "loocv_auc": 0.7641,
       "ci95": [
-        0.659,
-        0.877
+        0.646,
+        0.871
       ]
     },
     "그래디언트 부스팅": {
       "loocv_auc": 0.7414,
       "ci95": [
-        0.618,
-        0.846
+        0.617,
+        0.851
       ]
     }
   },
   "model_comparison_note": "모델 설정은 기본값(랜덤포레스트만 트리 300개). 발표 당시 설정은 남아 있지 않아 값이 다를 수 있음",
   "c_sensitivity_loocv_auc": {
-    "0.01": 0.8333,
-    "0.1": 0.8571,
-    "1.0": 0.8599,
-    "10.0": 0.856,
-    "100.0": 0.8549
+    "0.01": 0.8488,
+    "0.1": 0.8677,
+    "1.0": 0.8743,
+    "10.0": 0.8688,
+    "100.0": 0.8688
   },
   "kfold_auc": {
     "5-fold x20": {
-      "mean": 0.8672,
-      "sd": 0.0874
+      "mean": 0.8796,
+      "sd": 0.0835
     },
     "10-fold x20": {
-      "mean": 0.8677,
-      "sd": 0.1299
+      "mean": 0.8811,
+      "sd": 0.1196
     }
   },
   "scoring": {
-    "loocv_auc": 0.8599,
+    "loocv_auc": 0.8743,
     "at_0.5": {
-      "accuracy": 0.8,
+      "accuracy": 0.812,
       "sensitivity": 0.762,
-      "specificity": 0.837
+      "specificity": 0.86
     },
-    "mean_score_control": 69.5,
-    "mean_score_pd": 31.1,
-    "upper": 66.6,
-    "lower": 49.9,
+    "mean_score_control": 71.9,
+    "mean_score_pd": 28.8,
+    "upper": 66.2,
+    "lower": 52.2,
     "bands": {
       "안정": {
-        "control": 28,
+        "control": 26,
         "pd": 6
       },
       "관찰 필요": {
-        "control": 9,
-        "pd": 4
+        "control": 11,
+        "pd": 3
       },
       "상담 권장": {
         "control": 6,
-        "pd": 32
+        "pd": 33
       }
     },
     "sensitivity_outside_stable": 0.857,
     "specificity_outside_refer": 0.86,
-    "youden_score": 39.6,
+    "youden_score": 39.2,
     "youden_J": 0.668
   },
-  "left_cv_zero_check": {
-    "n_zero": 1,
-    "n_zero_pd": 1,
-    "n_keys_of_zero_rows": [
+  "fix_before_after": {
+    "n_fixed": 1,
+    "n_fixed_pd": 1,
+    "n_keys_of_fixed": [
       1572
     ],
-    "right_cv_of_zero_rows": [
-      0.0
-    ],
-    "score_of_zero_rows_as_recorded": [
-      99.9
-    ],
-    "score_of_zero_rows_if_missing": [
-      84.8
-    ],
-    "loocv_auc_as_recorded": 0.8599,
-    "loocv_auc_if_missing": 0.8743,
-    "left_cv_mannwhitney_p_excluding_zero": 3.9e-07,
-    "left_cv_cohens_d_excluding_zero": 1.137
+    "hand_columns_as_recorded": {
+      "left_cv": 0.0,
+      "right_cv": 0.0,
+      "asym_cv": null,
+      "asym_iqr": 0.0,
+      "asym_mean": null,
+      "asym_median": 0.0,
+      "asym_ratio": 0.0,
+      "asym_sd_index": 0.0,
+      "asym_std": null
+    },
+    "before": {
+      "loocv_auc": 0.8599,
+      "ci95": [
+        0.766,
+        0.937
+      ],
+      "accuracy": 0.8,
+      "sensitivity": 0.762,
+      "specificity": 0.837,
+      "upper": 66.6,
+      "lower": 49.9,
+      "mean_score_control": 69.5,
+      "mean_score_pd": 31.1,
+      "bands": {
+        "안정": {
+          "control": 28,
+          "pd": 6
+        },
+        "관찰 필요": {
+          "control": 9,
+          "pd": 4
+        },
+        "상담 권장": {
+          "control": 6,
+          "pd": 32
+        }
+      },
+      "score_of_fixed_participant": [
+        99.9
+      ],
+      "left_cv": {
+        "mannwhitney_p": 1.63e-06,
+        "cohens_d": 0.943,
+        "min": 0.0
+      }
+    },
+    "after": {
+      "loocv_auc": 0.8743,
+      "ci95": [
+        0.79,
+        0.942
+      ],
+      "accuracy": 0.812,
+      "sensitivity": 0.762,
+      "specificity": 0.86,
+      "upper": 66.2,
+      "lower": 52.2,
+      "mean_score_control": 71.9,
+      "mean_score_pd": 28.8,
+      "bands": {
+        "안정": {
+          "control": 26,
+          "pd": 6
+        },
+        "관찰 필요": {
+          "control": 11,
+          "pd": 3
+        },
+        "상담 권장": {
+          "control": 6,
+          "pd": 33
+        }
+      },
+      "score_of_fixed_participant": [
+        84.8
+      ],
+      "left_cv": {
+        "mannwhitney_p": 3.9e-07,
+        "cohens_d": 1.137,
+        "min": 0.1267
+      }
+    }
   }
 }

@@ -10,12 +10,15 @@
   4) 같은 3피처로 6개 모델 LOOCV AUC (부트스트랩 95% 신뢰구간)
   5) 규제 강도 C에 따른 LOOCV AUC, 5겹 · 10겹 AUC
   6) 점수와 3구간 분포, 단일 최적점(Youden)
+  7) 데이터 오류 수정 전 · 후 비교 (손 구분 계산이 되지 않은 참여자 1명, data_clean.py)
 
-그림: docs/img/feature_group_distribution.png, docs/img/model_comparison_loocv.png
+그림: docs/img/feature_group_distribution.png, model_comparison_loocv.png,
+      roc_confusion_matrix.png, score_distribution_cutoff.png
 
 [실행] python evaluation/report_stats.py --csv 4th_FINAL_2nd_summary_variables_subject_85rows.csv
 """
 import os
+import sys
 import json
 import argparse
 
@@ -29,7 +32,7 @@ from scipy import stats
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.metrics import roc_auc_score, roc_curve
+from sklearn.metrics import confusion_matrix, roc_auc_score, roc_curve
 from sklearn.model_selection import LeaveOneOut, RepeatedStratifiedKFold, cross_val_predict, cross_val_score
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neighbors import KNeighborsClassifier
@@ -38,6 +41,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from data_clean import clean_summary, hand_failed_mask  # noqa: E402
 OUT = os.path.join(ROOT, "docs", "img")
 FEATURES = ["hold_std", "left_cv", "hold_p90"]
 SEED = 42
@@ -82,7 +87,9 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     rng = np.random.default_rng(SEED)
 
-    df = pd.read_csv(args.csv)
+    df_raw = pd.read_csv(args.csv)
+    zero = hand_failed_mask(df_raw)
+    df = clean_summary(df_raw)          # 손 구분 계산이 되지 않은 참여자의 손 관련 지표를 결측으로
     y = df["gt"].astype(str).str.lower().isin(["true", "1"]).astype(int).values
     X = df[FEATURES]
     out = {"sklearn_version": sklearn.__version__, "seed": SEED, "n_boot": N_BOOT}
@@ -203,27 +210,78 @@ def main():
         "youden_score": round(float(100 * (1 - thr[j])), 1), "youden_J": round(float(tpr[j] - fpr[j]), 3),
     }
 
-    # 7) left_cv 가 0으로 기록된 참여자 (좌우 변동계수가 모두 0 = 계산되지 않은 값으로 추정)
-    zero = (df["left_cv"] == 0).values
-    X2 = X.copy()
-    X2.loc[zero, "left_cv"] = np.nan          # 결측으로 두면 파이프라인이 폴드별 중앙값으로 채움
-    p2 = loocv_prob(LogisticRegression(C=1.0, random_state=SEED), X2, y)
-    s2 = 100 * (1 - p2)
-    out["left_cv_zero_check"] = {
-        "n_zero": int(zero.sum()), "n_zero_pd": int(y[zero].sum()),
-        "n_keys_of_zero_rows": [int(v) for v in df.loc[zero, "n_keys"]] if "n_keys" in df else None,
-        "right_cv_of_zero_rows": [float(v) for v in df.loc[zero, "right_cv"]] if "right_cv" in df else None,
-        "score_of_zero_rows_as_recorded": [round(float(v), 1) for v in score[zero]],
-        "score_of_zero_rows_if_missing": [round(float(v), 1) for v in s2[zero]],
-        "loocv_auc_as_recorded": round(float(roc_auc_score(y, p)), 4),
-        "loocv_auc_if_missing": round(float(roc_auc_score(y, p2)), 4),
-        "left_cv_mannwhitney_p_excluding_zero": float(f"{stats.mannwhitneyu(df.loc[(y == 1) & ~zero, 'left_cv'], df.loc[(y == 0) & ~zero, 'left_cv']).pvalue:.3g}"),
-        "left_cv_cohens_d_excluding_zero": None,
+    # 7) 수정 전 · 후 비교. 수정 전 = CSV 값 그대로(left_cv=0 포함), 컷오프는 results/before_fix 의 값
+    def summary(dframe, upper, lower):
+        pp = loocv_prob(LogisticRegression(C=1.0, max_iter=5000, random_state=SEED), dframe[FEATURES], y)
+        sc = 100 * (1 - pp)
+        pr = (pp >= 0.5).astype(int)
+        bd = {"안정": sc >= upper, "관찰 필요": (sc < upper) & (sc > lower), "상담 권장": sc <= lower}
+        return pp, sc, {
+            "loocv_auc": round(float(roc_auc_score(y, pp)), 4), "ci95": boot_ci(y, pp, rng),
+            "accuracy": round(float((pr == y).mean()), 3), "sensitivity": round(float(pr[y == 1].mean()), 3),
+            "specificity": round(float((1 - pr[y == 0]).mean()), 3),
+            "upper": upper, "lower": lower,
+            "mean_score_control": round(float(sc[y == 0].mean()), 1), "mean_score_pd": round(float(sc[y == 1].mean()), 1),
+            "bands": {k: {"control": int((m & (y == 0)).sum()), "pd": int((m & (y == 1)).sum())} for k, m in bd.items()},
+            "score_of_fixed_participant": [round(float(v), 1) for v in sc[zero]],
+        }
+    with open(os.path.join(ROOT, "results", "before_fix", "ml_score_thresholds.json"), encoding="utf-8") as f:
+        th0 = json.load(f)
+    _, _, before = summary(df_raw, th0["upper"], th0["lower"])
+    p_after, s_after, after = summary(df, up, lo)
+
+    def lcv(dframe):
+        a_, b_ = dframe.loc[y == 1, "left_cv"].dropna().values, dframe.loc[y == 0, "left_cv"].dropna().values
+        sp_ = np.sqrt(((len(a_) - 1) * a_.var(ddof=1) + (len(b_) - 1) * b_.var(ddof=1)) / (len(a_) + len(b_) - 2))
+        return {"mannwhitney_p": float(f"{stats.mannwhitneyu(a_, b_).pvalue:.3g}"), "cohens_d": round(float((a_.mean() - b_.mean()) / sp_), 3),
+                "min": round(float(min(a_.min(), b_.min())), 4)}
+    hand_cols = [c for c in ("left_cv", "right_cv", "asym_cv", "asym_iqr", "asym_mean", "asym_median", "asym_ratio", "asym_sd_index", "asym_std") if c in df_raw]
+    out["fix_before_after"] = {
+        "n_fixed": int(zero.sum()), "n_fixed_pd": int(y[zero].sum()),
+        "n_keys_of_fixed": [int(v) for v in df_raw.loc[zero, "n_keys"]],
+        "hand_columns_as_recorded": {c: (None if pd.isna(v) else float(v)) for c in hand_cols for v in df_raw.loc[zero, c]},
+        "before": {**before, "left_cv": lcv(df_raw)}, "after": {**after, "left_cv": lcv(df)},
     }
-    a, b = df.loc[(y == 1) & ~zero, "left_cv"].values, df.loc[(y == 0) & ~zero, "left_cv"].values
-    sp = np.sqrt(((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (len(a) + len(b) - 2))
-    out["left_cv_zero_check"]["left_cv_cohens_d_excluding_zero"] = round(float((a.mean() - b.mean()) / sp), 3)
-    print(json.dumps(out["left_cv_zero_check"], ensure_ascii=False))
+    print(json.dumps(out["fix_before_after"], ensure_ascii=False))
+
+    # 그림: ROC 곡선과 혼동행렬 (수정 후 모델, LOOCV)
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.8), gridspec_kw={"width_ratios": [1.15, 1]})
+    ax = axes[0]
+    fpr_a, tpr_a, _ = roc_curve(y, p_after)
+    ax.plot([0, 1], [0, 1], color=AXIS, lw=1, ls="--")
+    ax.plot(fpr_a, tpr_a, color=C1, lw=2.2, label=f"로지스틱 회귀 (AUC {after['loocv_auc']:.3f})")
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_aspect("equal")
+    ax.set_xlabel("1 - 특이도"); ax.set_ylabel("민감도"); ax.set_title("ROC 곡선 (LOOCV)")
+    ax.legend(loc="lower right")
+    ax = axes[1]
+    cm = confusion_matrix(y, (p_after >= 0.5).astype(int))
+    ax.imshow(cm, cmap=matplotlib.colors.LinearSegmentedColormap.from_list("b", ["#cce3fd", "#0e3d7e"]), vmin=0, vmax=cm.max())
+    for i in range(2):
+        for k in range(2):
+            ax.text(k, i, str(cm[i, k]), ha="center", va="center", fontsize=15, fontweight="bold",
+                    color="white" if cm[i, k] > cm.max() * 0.55 else INK)
+    ax.set_xticks([0, 1]); ax.set_yticks([0, 1])
+    ax.set_xticklabels(["대조군으로 예측", "파킨슨으로 예측"], color=INK); ax.set_yticklabels(["실제 대조군", "실제 파킨슨"], color=INK)
+    ax.set_title("혼동행렬 (임계값 0.5)"); ax.grid(False)
+    for spn in ax.spines.values():
+        spn.set_visible(False)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, "roc_confusion_matrix.png"), facecolor="white"); plt.close(fig)
+
+    # 그림: 점수 분포와 3구간 컷오프 (수정 후)
+    fig, ax = plt.subplots(figsize=(7.2, 3.4))
+    bins = np.linspace(0, 100, 21)
+    for m, col, lab in ((y == 0, C1, f"대조군 {int((y == 0).sum())}명"), (y == 1, C2, f"파킨슨 {int((y == 1).sum())}명")):
+        ax.hist(s_after[m], bins=bins, histtype="stepfilled", color=col, alpha=0.55, edgecolor=col, linewidth=1.5, label=lab)
+    top = ax.get_ylim()[1]
+    ax.set_ylim(0, top * 1.18)
+    ax.axvline(lo, color=INK2, lw=1, ls="--"); ax.axvline(up, color=INK2, lw=1, ls="--")
+    ax.text(lo - 1.2, top * 1.15, f"하한 {lo}\n(상담 권장 경계)", fontsize=8, color=INK2, ha="right", va="top")
+    ax.text(up + 1.2, top * 1.15, f"상한 {up}\n(안정 경계)", fontsize=8, color=INK2, ha="left", va="top")
+    ax.set_xlabel("건강 점수 = 100 × (1 - 파킨슨 확률), LOOCV"); ax.set_ylabel("참여자 수")
+    ax.set_title("점수 분포와 3구간 컷오프")
+    ax.legend(loc="upper right")
+    fig.savefig(os.path.join(OUT, "score_distribution_cutoff.png"), facecolor="white"); plt.close(fig)
 
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
