@@ -1,0 +1,191 @@
+{
+  "sklearn_version": "1.9.0",
+  "seed": 42,
+  "n_boot": 2000,
+  "data_check": {
+    "n_rows": 85,
+    "n_columns": 58,
+    "n_pd": 42,
+    "n_control": 43,
+    "duplicate_pID": 0,
+    "missing_in_3_features": {
+      "hold_std": 0,
+      "left_cv": 0,
+      "hold_p90": 0
+    },
+    "by_dataset": {
+      "MIT-CS1PD": {
+        "n": 31,
+        "n_pd": 18
+      },
+      "MIT-CS2PD": {
+        "n": 54,
+        "n_pd": 24
+      }
+    }
+  },
+  "features": {
+    "group_comparison": {
+      "hold_std": {
+        "median_pd": 0.0461,
+        "median_control": 0.0275,
+        "mean_pd": 0.0478,
+        "mean_control": 0.0286,
+        "mannwhitney_p": 7.64e-07,
+        "welch_t_p": 2.84e-07,
+        "cohens_d": 1.268,
+        "auc_single_feature": 0.812,
+        "pointbiserial_r": 0.54
+      },
+      "left_cv": {
+        "median_pd": 0.2832,
+        "median_control": 0.2149,
+        "mean_pd": 0.2899,
+        "mean_control": 0.218,
+        "mannwhitney_p": 1.63e-06,
+        "welch_t_p": 6.04e-05,
+        "cohens_d": 0.943,
+        "auc_single_feature": 0.802,
+        "pointbiserial_r": 0.431
+      },
+      "hold_p90": {
+        "median_pd": 0.1904,
+        "median_control": 0.1356,
+        "mean_pd": 0.1958,
+        "mean_control": 0.139,
+        "mannwhitney_p": 8.68e-06,
+        "welch_t_p": 1.71e-06,
+        "cohens_d": 1.139,
+        "auc_single_feature": 0.78,
+        "pointbiserial_r": 0.499
+      }
+    },
+    "vif_among_3": {
+      "hold_std": 4.22,
+      "left_cv": 1.29,
+      "hold_p90": 3.7
+    },
+    "spearman": {
+      "hold_std vs left_cv": 0.458,
+      "hold_std vs hold_p90": 0.856,
+      "left_cv vs hold_p90": 0.285
+    }
+  },
+  "incremental_loocv_auc": {
+    "hold_std": 0.7973,
+    "hold_std + left_cv": 0.8499,
+    "hold_std + left_cv + hold_p90": 0.8599
+  },
+  "model_comparison_loocv": {
+    "로지스틱 회귀": {
+      "loocv_auc": 0.8599,
+      "ci95": [
+        0.766,
+        0.933
+      ]
+    },
+    "RBF-SVM": {
+      "loocv_auc": 0.845,
+      "ci95": [
+        0.749,
+        0.928
+      ]
+    },
+    "가우시안 NB": {
+      "loocv_auc": 0.8472,
+      "ci95": [
+        0.751,
+        0.929
+      ]
+    },
+    "KNN (k=5)": {
+      "loocv_auc": 0.8117,
+      "ci95": [
+        0.714,
+        0.902
+      ]
+    },
+    "랜덤포레스트": {
+      "loocv_auc": 0.773,
+      "ci95": [
+        0.659,
+        0.877
+      ]
+    },
+    "그래디언트 부스팅": {
+      "loocv_auc": 0.7414,
+      "ci95": [
+        0.618,
+        0.846
+      ]
+    }
+  },
+  "model_comparison_note": "모델 설정은 기본값(랜덤포레스트만 트리 300개). 발표 당시 설정은 남아 있지 않아 값이 다를 수 있음",
+  "c_sensitivity_loocv_auc": {
+    "0.01": 0.8333,
+    "0.1": 0.8571,
+    "1.0": 0.8599,
+    "10.0": 0.856,
+    "100.0": 0.8549
+  },
+  "kfold_auc": {
+    "5-fold x20": {
+      "mean": 0.8672,
+      "sd": 0.0874
+    },
+    "10-fold x20": {
+      "mean": 0.8677,
+      "sd": 0.1299
+    }
+  },
+  "scoring": {
+    "loocv_auc": 0.8599,
+    "at_0.5": {
+      "accuracy": 0.8,
+      "sensitivity": 0.762,
+      "specificity": 0.837
+    },
+    "mean_score_control": 69.5,
+    "mean_score_pd": 31.1,
+    "upper": 66.6,
+    "lower": 49.9,
+    "bands": {
+      "안정": {
+        "control": 28,
+        "pd": 6
+      },
+      "관찰 필요": {
+        "control": 9,
+        "pd": 4
+      },
+      "상담 권장": {
+        "control": 6,
+        "pd": 32
+      }
+    },
+    "sensitivity_outside_stable": 0.857,
+    "specificity_outside_refer": 0.86,
+    "youden_score": 39.6,
+    "youden_J": 0.668
+  },
+  "left_cv_zero_check": {
+    "n_zero": 1,
+    "n_zero_pd": 1,
+    "n_keys_of_zero_rows": [
+      1572
+    ],
+    "right_cv_of_zero_rows": [
+      0.0
+    ],
+    "score_of_zero_rows_as_recorded": [
+      99.9
+    ],
+    "score_of_zero_rows_if_missing": [
+      84.8
+    ],
+    "loocv_auc_as_recorded": 0.8599,
+    "loocv_auc_if_missing": 0.8743,
+    "left_cv_mannwhitney_p_excluding_zero": 3.9e-07,
+    "left_cv_cohens_d_excluding_zero": 1.137
+  }
+}
