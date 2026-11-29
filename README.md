@@ -10,6 +10,7 @@
 - 성능 수치는 전부 공개 데이터 85명에서 계산한 값. 앱으로 받은 실제 입력이나 환자 데이터로는 시험하지 못했다.
 - 발표 뒤 학습 데이터에서 오류 1건을 발견해 수정하고 모델을 다시 학습. 이 보고서의 수치는 **수정 후** 기준이고, 발표 당시 값은 **변경 전**으로 나란히 표기(§3.4).
 - 수치 옆의 **(코드)** 는 이 저장소 스크립트와 `results/`의 JSON으로 확인되는 값, **(기록)** 은 발표 당시 자료에만 남은 값.
+- **직접 써 보기: https://keystroke-dynamics-parkinson-screening.streamlit.app** (PC 키보드 기준. 한동안 접속이 없으면 잠들어 있어 첫 화면이 뜨는 데 30초쯤 걸린다)
 - 같은 내용의 PDF 보고서: [`docs/final_report.pdf`](./docs/final_report.pdf)
 
 ---
@@ -687,6 +688,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+- 배포본: https://keystroke-dynamics-parkinson-screening.streamlit.app (Streamlit Community Cloud. `main` 브랜치에 푸시하면 자동으로 다시 배포된다)
 - 학습된 모델과 컷오프 파일이 들어 있어 학습 없이 실행 가능.
 - 모델 파일은 scikit-learn 1.7.2로 저장.
 
