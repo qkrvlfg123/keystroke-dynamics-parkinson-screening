@@ -1,10 +1,15 @@
 # 키스트로크 다이내믹스 기반 파킨슨 선별 모델 — 최종 보고서 (PA트라슈)
 
+[![demo](https://img.shields.io/badge/live-demo-blue)](https://keystroke-dynamics-parkinson-screening.streamlit.app)
+[![report](https://img.shields.io/badge/report-PDF-green)](./docs/final_report.pdf)
+
 **데이터 · 피처 선정 · 모델 설계 · 검증 · 점수화 · SHAP 해석 · 데이터 오류 수정 전 과정**
 
 작성: 박혜윤 (모델 학습 · 검증 · SHAP 해석) · 보고서 정리 2026-11-29
 
 타이핑할 때 키를 누르고 떼는 시간 패턴으로 파킨슨병 위험을 선별하는 모델과 데모 앱의 보고서.
+
+**핵심 결과: 공개 타이핑 데이터 85명, 누름 시간 변동 피처 3개로 LOOCV AUC 0.874 (95% CI 0.789–0.942) · 라벨 순열검정 p = 0.005 산출**
 
 - 팀 프로젝트. 서비스 기획, 앱 UI, 미니게임, 데이터 정제, 피처 선별과 EDA는 팀 작업. 이 저장소에서 맡은 부분은 모델 선정과 학습, 검증, 점수화, SHAP 해석.
 - 성능 수치는 전부 공개 데이터 85명에서 계산한 값. 앱으로 받은 실제 입력이나 환자 데이터로는 시험하지 못했다.
