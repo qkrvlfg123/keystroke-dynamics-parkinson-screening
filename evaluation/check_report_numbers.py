@@ -41,8 +41,12 @@ def ok(cond, msg):
 
 
 def num(text):
-    """'0.874' '**0.874**' '66.6' '7.6 × 10⁻⁷' 가 아닌 평범한 수 표기에서 숫자만 꺼낸다."""
-    return float(re.sub(r"[^0-9.\-]", "", str(text).replace(",", "")))
+    """'0.874' '**0.874**' '66.6' 같은 표기에서 값을 꺼낸다. 지수 표기(1e-06)도 그대로 읽는다."""
+    s = str(text)
+    try:
+        return float(s)
+    except ValueError:
+        return float(re.sub(r"[^0-9.\-]", "", s.replace(",", "")))
 
 
 def near(a, b, tol):
