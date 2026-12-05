@@ -1,0 +1,269 @@
+"""재실행 일치 확인 — 같은 입력으로 두 번 돌려 같은 결과가 나오는지 본다.
+
+실행
+    python evaluation/repro_check.py                      # 데이터 없이 되는 범위만
+    python evaluation/repro_check.py --csv <요약CSV>       # 학습·통계 전체를 두 번
+    python evaluation/repro_check.py --csv <요약CSV> --write-report
+
+왜 두 번 돌리는지
+    seed 를 박는 것이 목적이 아니라 "같은 입력에 같은 결과"가 목적이다. seed 가 박혀
+    있어도 사전 순회 순서나 경로에 결과가 묻어 들어가면 재실행에서 값이 흔들린다.
+    그래서 두 번째 실행은 조건을 하나 바꾼다 — PYTHONHASHSEED 를 다른 값으로 두고,
+    작업 폴더 경로도 다르게 한다.
+
+비교 범위
+    --csv 를 준 경우
+      train_model.py        LOOCV 요약 출력, ml_score_thresholds.json
+      report_stats.py       results/report_stats.json 전체 (부트스트랩 신뢰구간 포함)
+      두 실행의 산출을 키 단위로 비교하고, 커밋된 결과 파일과도 맞춰 본다.
+    --csv 가 없는 경우
+      check_report_numbers.py 를 두 조건으로 돌려 판정과 출력이 같은지 본다.
+
+덮지 못하는 범위
+    원시 키 입력 177,513행에서 요약 CSV 85행을 만드는 팀 작업 단계(README 2.2)는
+    저장소에 코드가 없어 이 스크립트가 보지 않는다. 그림(PNG) 은 생성 시각이 바이트에
+    섞여 재실행마다 달라지므로 비교하지 않는다.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+ROOT = Path(__file__).resolve().parents[1]
+# 임시 폴더에 복사할 파일. 분석에 실제로 쓰이는 코드와, report_stats.py 가 읽는
+# 수정 전 기준값 파일만 옮긴다. ml_score_thresholds.json 은 복사하지 않는다 —
+# 임시 폴더에서 train_model.py 가 새로 만든 것을 읽어야 비교에 뜻이 있다.
+COPY = ["data_clean.py", "logic.py", "train_model.py", "evaluation/report_stats.py",
+        "results/before_fix/ml_score_thresholds.json"]
+
+
+def run(cmd, cwd, hashseed):
+    env = dict(os.environ)
+    env["PYTHONHASHSEED"] = str(hashseed)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["MPLBACKEND"] = "Agg"
+    p = subprocess.run([sys.executable, *cmd], cwd=str(cwd), env=env,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return p.returncode, p.stdout, p.stderr
+
+
+def stage(dst):
+    """분석 코드를 임시 폴더에 복사한다."""
+    for rel in COPY:
+        src = ROOT / rel
+        out = dst / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, out)
+    (dst / "results").mkdir(exist_ok=True)
+    return dst
+
+
+def numeric_lines(text):
+    """train_model.py 의 출력에서 수치가 있는 줄만 남긴다(진행 메시지·경고 제외)."""
+    keep = []
+    for line in text.splitlines():
+        s = line.strip()
+        if any(k in s for k in ("AUC=", "UPPER=", "안정", "관찰 필요", "상담 권장",
+                                "대조군 평균")):
+            keep.append(s)
+    return keep
+
+
+def flatten(obj, prefix=""):
+    """중첩 dict 를 '키.키' 형태의 평평한 사전으로 바꿔 값 하나 단위로 비교한다."""
+    out = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            out.update(flatten(v, f"{prefix}.{k}" if prefix else str(k)))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            out.update(flatten(v, f"{prefix}[{i}]"))
+    else:
+        out[prefix] = obj
+    return out
+
+
+def diff(a, b, label, bad):
+    fa, fb = flatten(a), flatten(b)
+    keys = sorted(set(fa) | set(fb))
+    wrong = [k for k in keys if fa.get(k, "<없음>") != fb.get(k, "<없음>")]
+    if wrong:
+        bad.append(f"{label}: {len(wrong)}개 항목이 다름")
+        for k in wrong[:20]:
+            bad.append(f"    {k}: {fa.get(k, '<없음>')} vs {fb.get(k, '<없음>')}")
+    return len(keys), wrong
+
+
+def versions():
+    out = {"python": sys.version.split()[0]}
+    for mod in ("sklearn", "numpy", "pandas", "scipy", "joblib"):
+        try:
+            out[mod] = __import__(mod).__version__
+        except Exception:
+            out[mod] = "(없음)"
+    return out
+
+
+def with_data(csv, raw, bad, report):
+    csv = str(Path(csv).resolve())
+    if not os.path.isfile(csv):
+        print(f"요약 CSV 를 찾지 못함: {csv}")
+        return False
+    raw = str(Path(raw).resolve()) if raw else None
+    if raw and not os.path.isfile(raw):
+        print(f"원시 키 입력 CSV 를 찾지 못함: {raw}")
+        return False
+    tmp = Path(tempfile.mkdtemp(prefix="repro_"))
+    runs = {}
+    try:
+        for name, hashseed in (("A", "0"), ("B", "12345")):
+            # 실행마다 경로가 다르다. 경로가 결과에 섞이면 여기서 드러난다.
+            d = stage(tmp / f"run{name}_{hashseed}")
+            rc1, so1, se1 = run(["train_model.py", csv], d, hashseed)
+            if rc1 != 0:
+                bad.append(f"run{name} train_model.py 실패(코드 {rc1})\n{se1[-800:]}")
+                return False
+            cmd2 = ["evaluation/report_stats.py", "--csv", csv,
+                    "--out", str(d / "results" / "report_stats.json")]
+            if raw:
+                cmd2 += ["--raw", raw]
+            rc2, so2, se2 = run(cmd2, d, hashseed)
+            if rc2 != 0:
+                bad.append(f"run{name} report_stats.py 실패(코드 {rc2})\n{se2[-800:]}")
+                return False
+            runs[name] = {
+                "train_lines": numeric_lines(so1),
+                "thresholds": json.loads((d / "ml_score_thresholds.json").read_text(encoding="utf-8")),
+                "stats": json.loads((d / "results" / "report_stats.json").read_text(encoding="utf-8")),
+            }
+            print(f"  run{name} 완료 (PYTHONHASHSEED={hashseed}, 경로 {d.name})")
+
+        a, b = runs["A"], runs["B"]
+        if a["train_lines"] != b["train_lines"]:
+            bad.append("train_model.py 출력이 다름")
+            for x, y in zip(a["train_lines"], b["train_lines"]):
+                if x != y:
+                    bad.append(f"    {x}  vs  {y}")
+        else:
+            report.append(f"train_model.py 출력 {len(a['train_lines'])}줄 일치")
+
+        n, w = diff(a["thresholds"], b["thresholds"], "ml_score_thresholds.json", bad)
+        if not w:
+            report.append(f"ml_score_thresholds.json {n}개 항목 일치")
+        n, w = diff(a["stats"], b["stats"], "report_stats.json", bad)
+        if not w:
+            report.append(f"report_stats.json {n}개 항목 일치")
+
+        # 커밋된 결과와의 대조. 다르면 라이브러리 버전 차이를 먼저 의심한다.
+        committed = json.loads((ROOT / "results" / "report_stats.json").read_text(encoding="utf-8"))
+        fa, fb = flatten(a["stats"]), flatten(committed)
+        keys = sorted(set(fa) | set(fb))
+        off = [k for k in keys if fa.get(k, "<없음>") != fb.get(k, "<없음>")]
+        if off:
+            report.append(f"커밋된 results/report_stats.json 과 {len(off)}/{len(keys)}개 항목이 다름 "
+                          f"(커밋 당시 sklearn {committed.get('sklearn_version')}, "
+                          f"이번 실행 {a['stats'].get('sklearn_version')})")
+            for k in off[:15]:
+                report.append(f"    {k}: 커밋 {fb.get(k, '<없음>')} / 이번 {fa.get(k, '<없음>')}")
+        else:
+            report.append(f"커밋된 results/report_stats.json 과 {len(keys)}개 항목 전부 일치")
+        return True
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def without_data(bad, report):
+    """데이터 없이 되는 범위 — 문서 대조 도구가 조건을 바꿔도 같은 판정을 내는지."""
+    outs = []
+    for hashseed in ("0", "12345"):
+        d = Path(tempfile.mkdtemp(prefix="repro_nodata_"))
+        try:
+            rc, so, se = run([str(ROOT / "evaluation" / "check_report_numbers.py")], d, hashseed)
+            outs.append((rc, so.strip()))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+    if outs[0] != outs[1]:
+        bad.append("check_report_numbers.py 의 판정이나 출력이 조건에 따라 달라짐")
+        bad.append(f"    {outs[0]}\n    vs\n    {outs[1]}")
+    else:
+        report.append(f"check_report_numbers.py 를 두 조건(PYTHONHASHSEED 0/12345, 서로 다른 작업 폴더)"
+                      f"으로 돌려 종료 코드 {outs[0][0]} 와 출력 일치")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--csv", default=None, help="참여자 단위 요약 CSV(저장소에 없음)")
+    ap.add_argument("--raw", default=None, help="원시 키 입력 CSV(선택). 주면 비교 범위가 넓어짐")
+    ap.add_argument("--write-report", action="store_true", help="results/repro_report.md 를 갱신")
+    args = ap.parse_args()
+
+    bad, report = [], []
+    print("=== 재실행 일치 확인 ===")
+    v = versions()
+    print("환경: " + " · ".join(f"{k} {x}" for k, x in v.items()))
+
+    print("\n[데이터 없이 되는 범위]")
+    without_data(bad, report)
+
+    full = False
+    if args.csv:
+        print("\n[요약 CSV 로 학습·통계 전체를 두 번]")
+        full = with_data(args.csv, args.raw, bad, report)
+    else:
+        report.append("요약 CSV 를 주지 않아 학습·통계 재실행은 건너뜀")
+
+    print("\n=== 결과 ===")
+    for line in report:
+        print("  " + line)
+    if bad:
+        print("\n=== 어긋난 항목 ===")
+        for line in bad:
+            print("  " + line)
+        print(f"\n재실행 일치 실패 — {len(bad)}건")
+    else:
+        print("\n재실행 일치 확인됨")
+
+    if args.write_report:
+        from datetime import date
+        md = ROOT / "results" / "repro_report.md"
+        lines = [
+            "# 재실행 일치 확인 결과", "",
+            f"확인 날짜 {date.today().isoformat()}. 생성 도구 `evaluation/repro_check.py`.",
+            "",
+            "같은 입력으로 두 번 실행해 산출을 비교한 기록. 두 번째 실행은 조건을 하나 바꿈 — "
+            "`PYTHONHASHSEED` 를 다른 값으로 두고 작업 폴더 경로도 다르게 둠.",
+            "",
+            "## 환경", "",
+            "| 항목 | 값 |", "| --- | --- |",
+            *[f"| {k} | {x} |" for k, x in v.items()],
+            "",
+            "## 비교 결과", "",
+            *[f"- {line}" for line in report],
+            "",
+        ]
+        if bad:
+            lines += ["## 어긋난 항목", "", *[f"- {line}" for line in bad], ""]
+        lines += [
+            "## 덮지 못한 범위", "",
+            "- 원시 키 입력 177,513행에서 요약 CSV 85행을 만드는 정제·요약 단계(README 2.2)는 "
+            "저장소에 코드가 없어 비교 대상이 아님.",
+            "- 그림 파일(PNG)은 생성 시각이 바이트에 섞여 재실행마다 달라지므로 비교하지 않음.",
+            "- `evaluation/nested_cv_shap.py` 는 `shap` 설치가 필요해 이 비교에 넣지 않음. "
+            "그 산출(`results/nested_cv_shap.json`)은 `evaluation/check_report_numbers.py` 가 "
+            "문서 수치와 대조함.",
+            "",
+        ]
+        md.write_text("\n".join(lines), encoding="utf-8")
+        print(f"\n기록: {md}")
+
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

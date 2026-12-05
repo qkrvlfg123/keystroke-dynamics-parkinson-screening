@@ -16,6 +16,7 @@
 - 발표 뒤 학습 데이터에서 오류 1건을 발견해 수정하고 모델을 다시 학습. 이 보고서의 수치는 **수정 후** 기준이고, 발표 당시 값은 **변경 전**으로 나란히 표기(§3.4).
 - 수치 옆의 **(코드)** 는 이 저장소 스크립트와 `results/`의 JSON으로 확인되는 값, **(기록)** 은 발표 당시 자료에만 남은 값.
 - **직접 써 보기: https://keystroke-dynamics-parkinson-screening.streamlit.app** (PC 키보드 기준. 한동안 접속이 없으면 잠들어 있어 첫 화면이 뜨는 데 30초쯤 걸린다)
+- 기준과 판단 기록: [`SPEC.md`](SPEC.md) (목표·데이터·규칙·검증 기준) · [`DECISIONS.md`](DECISIONS.md) (판단 기록) · [`results/repro_report.md`](results/repro_report.md) (재실행 일치 확인 결과). 두 문서는 분석이 끝난 뒤 발표 자료와 코드에서 모아 정리한 사후 기록.
 - 같은 내용의 PDF 보고서: [`docs/final_report.pdf`](./docs/final_report.pdf)
 - 발표 자료 발췌: [`docs/presentation_excerpt.pdf`](./docs/presentation_excerpt.pdf) (배경 · 데이터 · 모델링 · 검증 25장. 수치는 발표 당시 값으로, 이 보고서의 변경 전 값과 같다)
 
@@ -722,6 +723,7 @@ python evaluation/report_figures.py
 ```bash
 python evaluation/check_report_numbers.py   # 이 문서의 숫자 ↔ 결과 JSON 대조 (145개 항목)
 python evaluation/report_selftest.py        # 위 대조의 역방향 시험 (18가지)
+python evaluation/repro_check.py            # 재실행 일치 (데이터 없이 되는 범위)
 ```
 
 학습 CSV는 저장소에 넣지 않으므로 위 재현 명령은 데이터를 받은 뒤에만 돌아간다. 데이터 없이 확인할 수 있는 것은 두 가지다.
@@ -729,6 +731,32 @@ python evaluation/report_selftest.py        # 위 대조의 역방향 시험 (18
 `check_report_numbers.py`는 저장된 결과 JSON만으로 145개 항목을 본다. 이 문서의 숫자(참여자 구성, LOOCV AUC와 신뢰구간, 임계값 0.5 지표, 중첩 교차검증, 순열검정 p, 데이터셋 간 검증, 점수 컷오프, 누적 AUC 표, K-Fold 표, 모델 비교 표, 집단 비교 표)가 결과 파일과 같은지 대조하고, 참여자 수 합·구간별 민감도·특이도·Youden 범위를 다시 계산하고, 신뢰구간이 점추정을 감싸는지, 순열검정 p가 순열 횟수로 도달 가능한 값인지, `report_stats.json`과 `nested_cv_shap.json`·`ml_score_thresholds.json`의 같은 지표가 일치하는지 확인한다. 부트스트랩 신뢰구간은 두 스크립트가 각자 난수를 뽑아 몬테카를로 오차가 남으므로(관측 최대 차이 0.004) 파일 간 비교는 0.01 폭 안에서 같다고 본다.
 
 `report_selftest.py`는 파일을 임시 폴더로 복사해 18가지로 일부러 어긋나게 바꾸고(문서 수치 10곳, 결과 JSON 6곳 등) 위 대조가 보고하는지 본다. 16가지가 보고되고, 남은 2가지는 근거를 적어 뒀다 — "발표 당시" 열은 당시 코드가 남아 있지 않아 다시 계산할 수 없고, 규제 강도 C별 AUC는 문서가 숫자를 옮기지 않았다. 이 시험에서 드러난 빈틈 둘은 고쳤다. 같은 수치가 문서 두 곳에 적혀 있을 때 한 곳만 틀려도 통과하던 문제(모든 자리에서 같은지 보도록 변경), 셀 전체가 굵게 적힌 줄을 건너뛰던 문제.
+
+### 재실행 일치
+
+```bash
+# 데이터 없이 되는 범위 — 대조 도구가 조건을 바꿔도 같은 판정을 내는지
+python evaluation/repro_check.py
+
+# 전체 — 학습과 통계를 두 번 돌려 산출을 비교
+python evaluation/repro_check.py --csv 4th_FINAL_2nd_summary_variables_subject_85rows.csv \
+                                --raw MIT_CSXPD_raw_keystrokes_merged.csv --write-report
+```
+
+seed를 박아 두는 것이 목적이 아니라 **같은 입력에 같은 결과**가 목적이다. seed가 박혀 있어도 사전 순회 순서나 경로가 결과에 섞이면 재실행에서 값이 흔들린다. 그래서 두 번째 실행은 조건을 하나 바꾼다 — `PYTHONHASHSEED`를 다른 값으로 두고, 분석 코드를 복사한 임시 폴더 경로도 다르게 둔다.
+
+2026-12-05 실행 결과([`results/repro_report.md`](results/repro_report.md))
+
+| 비교 대상 | 결과 |
+|---|---|
+| `train_model.py` 출력 | 6줄 일치 |
+| `ml_score_thresholds.json` | 6개 항목 일치 |
+| `results/report_stats.json` | 165개 항목 일치 |
+| 커밋된 `results/report_stats.json` 과의 대조 | `sklearn_version` 문자열 하나를 빼고 165개 항목 일치 |
+
+마지막 줄이 뜻하는 것은, 이 저장소의 수치가 **scikit-learn 1.7.2에서 1.9.0으로 올라가도 보존된다**는 것. 커밋된 결과는 1.7.2에서, 이번 비교는 1.9.0·Python 3.14.5에서 계산한 값이다.
+
+덮지 못한 범위 — 원시 177,513행에서 요약 85행을 만드는 정제·요약 단계는 저장소에 코드가 없어 비교 대상이 아니다. 그림(PNG)은 생성 시각이 바이트에 섞여 재실행마다 달라지므로 비교하지 않는다. `nested_cv_shap.py`는 `shap` 설치가 필요해 이 비교에 넣지 않았고, 그 산출은 `check_report_numbers.py`가 문서 수치와 대조한다.
 
 ## 라이선스
 
