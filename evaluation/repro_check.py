@@ -166,11 +166,16 @@ def with_data(csv, raw, bad, report):
         keys = sorted(set(fa) | set(fb))
         off = [k for k in keys if fa.get(k, "<없음>") != fb.get(k, "<없음>")]
         if off:
-            report.append(f"커밋된 results/report_stats.json 과 {len(off)}/{len(keys)}개 항목이 다름 "
-                          f"(커밋 당시 sklearn {committed.get('sklearn_version')}, "
-                          f"이번 실행 {a['stats'].get('sklearn_version')})")
+            v_commit = committed.get("sklearn_version")
+            v_now = a["stats"].get("sklearn_version")
+            # 같은 sklearn 에서 숫자가 달라지면 재현이 깨진 것이므로 미달로 센다.
+            # 버전이 다르면 학습 결과가 달라질 수 있어 참고로만 적는다(미달 아님).
+            sink = bad if v_commit == v_now else report
+            sink.append(f"커밋된 results/report_stats.json 과 {len(off)}/{len(keys)}개 항목이 다름 "
+                        f"(커밋 당시 sklearn {v_commit}, 이번 실행 {v_now})"
+                        + ("" if v_commit == v_now else " - sklearn 버전이 달라 참고로만 적는다"))
             for k in off[:15]:
-                report.append(f"    {k}: 커밋 {fb.get(k, '<없음>')} / 이번 {fa.get(k, '<없음>')}")
+                sink.append(f"    {k}: 커밋 {fb.get(k, '<없음>')} / 이번 {fa.get(k, '<없음>')}")
         else:
             report.append(f"커밋된 results/report_stats.json 과 {len(keys)}개 항목 전부 일치")
         return True
