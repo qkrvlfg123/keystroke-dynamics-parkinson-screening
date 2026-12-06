@@ -164,20 +164,44 @@ def with_data(csv, raw, bad, report):
         committed = json.loads((ROOT / "results" / "report_stats.json").read_text(encoding="utf-8"))
         fa, fb = flatten(a["stats"]), flatten(committed)
         keys = sorted(set(fa) | set(fb))
-        off = [k for k in keys if fa.get(k, "<없음>") != fb.get(k, "<없음>")]
-        if off:
-            v_commit = committed.get("sklearn_version")
-            v_now = a["stats"].get("sklearn_version")
-            # 같은 sklearn 에서 숫자가 달라지면 재현이 깨진 것이므로 미달로 센다.
-            # 버전이 다르면 학습 결과가 달라질 수 있어 참고로만 적는다(미달 아님).
-            sink = bad if v_commit == v_now else report
-            sink.append(f"커밋된 results/report_stats.json 과 {len(off)}/{len(keys)}개 항목이 다름 "
-                        f"(커밋 당시 sklearn {v_commit}, 이번 실행 {v_now})"
-                        + ("" if v_commit == v_now else " - sklearn 버전이 달라 참고로만 적는다"))
-            for k in off[:15]:
-                sink.append(f"    {k}: 커밋 {fb.get(k, '<없음>')} / 이번 {fa.get(k, '<없음>')}")
-        else:
+        # 세 가지를 나눠 본다. 있고 없고의 차이와 값의 차이는 뜻이 다르다.
+        #   gone   : 커밋본에 있는데 이번 실행에 없음 - 입력을 주지 않아 그 블록이
+        #            통째로 만들어지지 않은 경우다(예: --raw 없이 돌리면 raw_cause_check).
+        #            재현이 깨진 것이 아니므로 비교 범위 밖으로 적는다.
+        #   fresh  : 이번 실행에만 있음 - 커밋본을 만든 뒤 항목이 늘어난 것.
+        #   moved  : 양쪽에 다 있는데 값이 다름 - 이것만 재현 여부의 근거가 된다.
+        # 버전 문자열은 환경을 적어 둔 메타데이터이지 결과값이 아니다. 비교에서 빼고
+        # 따로 적는다. 넣어 두면 버전이 다를 때마다 "값이 다름"이 한 건씩 잡힌다.
+        META = {"sklearn_version"}
+        v_commit, v_now = committed.get("sklearn_version"), a["stats"].get("sklearn_version")
+        report.append(f"환경 기록 - 커밋 당시 sklearn {v_commit}, 이번 실행 {v_now}"
+                      + (" (같음)" if v_commit == v_now else " (다름, 값 비교에서는 제외)"))
+        keys = [k for k in keys if k not in META]
+        gone = [k for k in keys if k not in fa]
+        fresh = [k for k in keys if k not in fb]
+        moved = [k for k in keys if k in fa and k in fb and fa[k] != fb[k]]
+        if gone:
+            report.append(f"커밋본에 있고 이번 실행에 없는 항목 {len(gone)}/{len(keys)}개 - "
+                          f"입력을 주지 않아 만들어지지 않은 블록(비교 범위 밖): {gone[:4]}")
+        if fresh:
+            report.append(f"이번 실행에만 있는 항목 {len(fresh)}/{len(keys)}개 - "
+                          f"커밋본을 만든 뒤 늘어난 항목: {fresh[:4]}")
+        if moved:
+            # 수치가 달라지면 버전과 무관하게 미달로 센다. 이 저장소는 scikit-learn
+            # 1.7.2 에서 1.9.0 으로 올라가도 165개 항목의 값이 보존된다는 것을 README
+            # 에 적어 두었고, 그 주장이 깨지는지를 바로 이 비교가 지킨다. 버전 차이가
+            # 원인일 수 있으므로 양쪽 버전을 함께 찍어 먼저 의심할 곳을 알려준다.
+            bad.append(f"커밋된 results/report_stats.json 과 값이 다른 항목 {len(moved)}/{len(keys)}개"
+                       f" - 먼저 볼 것은 라이브러리 버전(커밋 당시 sklearn {v_commit},"
+                       f" 이번 실행 {v_now}). 버전 차이가 원인이면 그 사실을 문서에 적고"
+                       f" 커밋본을 갱신할 것")
+            for k in moved[:15]:
+                bad.append(f"    {k}: 커밋 {fb[k]} / 이번 {fa[k]}")
+        if not (gone or fresh or moved):
             report.append(f"커밋된 results/report_stats.json 과 {len(keys)}개 항목 전부 일치")
+        elif not moved:
+            n_same = len(keys) - len(gone) - len(fresh)
+            report.append(f"양쪽에 다 있는 {n_same}개 항목은 값이 전부 일치")
         return True
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
