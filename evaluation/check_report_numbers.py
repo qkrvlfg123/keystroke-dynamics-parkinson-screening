@@ -215,6 +215,22 @@ def main():
               rf"([\d.]+) ± ([\d.]+) \(20회 반복\) \|",
               [None, None, kf[key]["mean"], kf[key]["sd"]], 0.0015, f"{label} 교차검증(변경 후)")
 
+    # 6.2 Out-of-fold SHAP 표. 18개 값이 G_shap 에 그대로 있는데 README 와 대조하지
+    # 않아, README 쪽이 틀어져도 아무 검사가 잡지 못했다. 2026-12-06 에 넣었다.
+    gs = nested["G_shap"]
+    for feat in ("left_cv", "hold_p90", "hold_std"):
+        lg, rf = gs["logistic_oof"][feat], gs["random_forest_oof"][feat]
+        every(rf"\| `{feat}` \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| "
+              rf"([\d.]+) / ([\d.]+) \|",
+              [lg["mean_abs_shap"], lg["median_abs_shap"],
+               rf["mean_abs_shap"], rf["median_abs_shap"], None, None],
+              0.0006, f"Out-of-fold SHAP 표({feat})")
+        # 순위상관 두 열은 README 가 소수 둘째 자리까지만 적어 허용오차를 따로 둔다
+        every(rf"\| `{feat}` \| [\d.]+ \| [\d.]+ \| [\d.]+ \| [\d.]+ \| "
+              rf"([\d.]+) / ([\d.]+) \|",
+              [lg["direction_spearman"], rf["direction_spearman"]],
+              0.006, f"Out-of-fold SHAP 순위상관({feat})")
+
     # 모델 비교 표(수정 후 열)
     comp = stats["model_comparison_loocv"]
     alias = {"로지스틱 회귀": "로지스틱 회귀", "가우시안 나이브베이즈": "가우시안 NB",
