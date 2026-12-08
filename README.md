@@ -16,7 +16,8 @@
 - 발표 뒤 학습 데이터에서 오류 1건을 발견해 수정하고 모델을 다시 학습. 이 보고서의 수치는 **수정 후** 기준이고, 발표 당시 값은 **변경 전**으로 나란히 표기(§3.4).
 - 수치 옆의 **(코드)** 는 이 저장소 스크립트와 `results/`의 JSON으로 확인되는 값, **(기록)** 은 발표 당시 자료에만 남은 값.
 - **직접 써 보기: https://keystroke-dynamics-parkinson-screening.streamlit.app** (PC 키보드 기준. 한동안 접속이 없으면 잠들어 있어 첫 화면이 뜨는 데 30초쯤 걸린다)
-- 기준과 판단 기록: [`SPEC.md`](SPEC.md) (목표·데이터·규칙·검증 기준) · [`DECISIONS.md`](DECISIONS.md) (판단 기록) · [`results/repro_report.md`](results/repro_report.md) (재실행 일치 확인 결과). 두 문서는 분석이 끝난 뒤 발표 자료와 코드에서 모아 정리한 사후 기록.
+- 기준과 판단 기록: [`SPEC.md`](SPEC.md) (목표·데이터·규칙·검증 기준) · [`DECISIONS.md`](DECISIONS.md) (판단 기록) · [`results/repro_report.md`](results/repro_report.md) (재실행 일치 확인 결과).
+  - 두 문서는 분석이 끝난 뒤 발표 자료와 코드에서 모아 정리한 사후 기록.
 - 같은 내용의 PDF 보고서: [`docs/final_report.pdf`](./docs/final_report.pdf)
 - 발표 자료 발췌: [`docs/presentation_excerpt.pdf`](./docs/presentation_excerpt.pdf) (배경 · 데이터 · 모델링 · 검증 25장. 수치는 발표 당시 값으로, 이 보고서의 변경 전 값과 같다)
 
@@ -269,7 +270,9 @@ VIF 정리 뒤 남은 4개 변수 (발표 당시 값)
 - 손 구분 계산이 되지 않은 행의 손 관련 지표를 0이 아닌 **결측**으로 변경(`data_clean.py`). 참여자를 지우지 않고 85명 유지.
 - 결측은 파이프라인이 학습 폴드의 중앙값으로 대체. 앱이 계산할 수 없는 값을 처리하는 규칙과 같다.
 - 학습(`train_model.py`), 재검증(`nested_cv_shap.py`), 통계(`report_stats.py`)가 모두 같은 정리 함수를 사용.
-- 모델과 컷오프를 다시 학습하고, 교차검증 · 순열검정 · SHAP을 전부 다시 실행. 수정 전 결과는 `results/before_fix/`에 보존 — `nested_cv_shap.json` 과 `ml_score_thresholds.json` 두 개다. `report_stats.json` 의 수정 전 판은 남겨 두지 않았으므로, K겹 교차검증 표와 모델 비교 표의 **변경 전 열은 재계산으로 확인할 수 없다**(검사도 그 열은 건너뛴다).
+- 모델과 컷오프를 다시 학습하고, 교차검증 · 순열검정 · SHAP을 전부 다시 실행.
+  - 수정 전 결과는 `results/before_fix/`에 보존 — `nested_cv_shap.json` 과 `ml_score_thresholds.json` 두 개다.
+  - `report_stats.json` 의 수정 전 판은 남겨 두지 않았으므로, K겹 교차검증 표와 모델 비교 표의 **변경 전 열은 재계산으로 확인할 수 없다**(검사도 그 열은 건너뛴다).
 
 ### 변경 전 · 변경 후 (코드)
 
