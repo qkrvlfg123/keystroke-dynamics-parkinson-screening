@@ -30,8 +30,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen import canvas
 
-# 이 파일이 있는 폴더 (green.png 등 이미지가 같은 폴더에 있음)
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_ASSETS_DIR = os.path.join(_BASE_DIR, "assets")   # green.png 등 그림 (app.py 와 같은 폴더를 본다)
 
 
 def _emoji_image_for_score(score: float):
@@ -55,7 +55,7 @@ def _emoji_image_for_score(score: float):
     else:
         fname = "red.png"        # 상담 권장
 
-    path = os.path.join(_BASE_DIR, fname)
+    path = os.path.join(_ASSETS_DIR, fname)
     return path if os.path.exists(path) else None
 
 # ---- 한글 폰트 등록 (reportlab 내장 CID 폰트, 폰트 파일 불필요) ----

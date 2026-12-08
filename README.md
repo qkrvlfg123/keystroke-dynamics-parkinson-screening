@@ -687,8 +687,21 @@ ml_score_thresholds.json        점수 구간 컷오프 (수정 후)
 components/keystroke/           키 입력 시각 수집 컴포넌트
 report_pdf.py, charts.py, styles.py   PDF 리포트, 추세 그래프, 화면 스타일
 docs/                           이 보고서의 PDF, 발표 자료 발췌(PDF), 모델링 파트 발표 자료(PDF), 그림
-*.png                           앱 이미지
+assets/                         앱 화면에 쓰는 그림 11장 (로고, 점수 이모티콘, 힐링레터)
 ```
+
+**모듈 경계.** 판정과 화면을 나눠 두었다. 어느 파일을 고쳐야 하는지가 이 표의 쓰임.
+
+| 파일 | 맡은 일 | 다른 파일을 모르는 범위 |
+| --- | --- | --- |
+| `logic.py` (270줄) | 키 입력 요약 → 피처 3개 → 모델 확률 → 0\~100 점수 → 구간 판정. 모델과 컷오프 파일을 읽는 유일한 자리 | Streamlit 을 import 하지 않는다. 화면 없이 그대로 호출된다 |
+| `app.py` (2,195줄) | 화면과 상태 — 편지 작성, 미니게임, 리포트 화면, 세션 흐름. 판정은 `logic` 에 맡긴다 | 모델 파일을 직접 열지 않는다 |
+| `charts.py` (94줄) | 점수 추세 그래프 (Altair) | 점수를 받아 그리기만 한다 |
+| `styles.py` (211줄) | CSS 와 화면 스타일 상수 | 로직 없음 |
+| `report_pdf.py` (314줄) | 결과 PDF 생성 (reportlab). 점수 → 이모티콘 기준은 `logic` 과 같은 컷오프 파일을 읽는다 | 화면 상태를 모른다 |
+| `components/keystroke/` | 키 입력 시각을 브라우저에서 받는 커스텀 컴포넌트 (HTML/JS) | 판정을 하지 않는다 |
+
+`app.py` 가 2,195줄로 가장 크다. 화면 흐름과 세션 상태가 한 파일에 모여 있어 쪼갤 여지가 있고, 화면 단위로 나누는 것을 다음 작업으로 둔다. 판정 경로(`logic.py`)는 이미 화면과 분리돼 있어 모델을 고칠 때 화면 코드를 건드리지 않는다.
 
 **기술 스택** — 모델: Python, scikit-learn, pandas, NumPy, SciPy, SHAP · 앱: Streamlit, HTML/JS 커스텀 컴포넌트, Altair, reportlab
 

@@ -62,7 +62,10 @@ CSS = _load_css()
 # 🆕 앱 폴더 기준 경로 (opening.mp4 위치 계산용)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VIDEO_PATH = os.path.join(BASE_DIR, "opening.mp4")
-LOGO_PATH = os.path.join(BASE_DIR, "logo.png")
+# 이미지는 전부 assets/ 에 둔다. 저장소 루트에 그림 파일이 깔려 있으면
+# 코드 · 문서와 섞여 읽기 어렵다
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
+LOGO_PATH = os.path.join(ASSETS_DIR, "logo.png")
 
 def _load_logo_b64():
     """logo.png 를 base64 로 미리 읽어둔다. 없으면 빈 문자열(로고 미표시)."""
@@ -75,7 +78,7 @@ def _load_logo_b64():
 LOGO_B64 = _load_logo_b64()
 
 # 🆕 힐링레터 이미지 폴더 + base64 캐시 로더
-LETTER_IMG_DIR = BASE_DIR
+LETTER_IMG_DIR = ASSETS_DIR
 _letter_img_cache = {}
 
 def _load_letter_img_b64(filename):
@@ -94,7 +97,7 @@ def _load_letter_img_b64(filename):
 # 🆕 멍멍우체부 카드 아이콘 (강아지 이미지)
 def _load_icon_b64(filename):
     try:
-        with open(os.path.join(BASE_DIR, filename), "rb") as f:
+        with open(os.path.join(ASSETS_DIR, filename), "rb") as f:
             return base64.b64encode(f.read()).decode()
     except Exception:
         return ""
@@ -103,12 +106,12 @@ ICON_DOG_B64 = _load_icon_b64("icon_dog.png")
 PAW_PAD_B64 = _load_icon_b64("paw pad.png")
 
 def _find_and_load_banner_b64():
-    """BASE_DIR에서 '트라슈'와 '배너'가 들어간 이미지 파일을 자동으로 찾아 로드한다.
+    """assets/ 에서 '트라슈'와 '배너'가 들어간 이미지 파일을 자동으로 찾아 로드한다.
     파일명 공백/자소결합 방식 차이와 무관하게 동작하도록 함."""
     try:
-        for fname in os.listdir(BASE_DIR):
+        for fname in os.listdir(ASSETS_DIR):
             if ("트라슈" in fname or "배너" in fname) and fname.lower().endswith((".png", ".jpg", ".jpeg")):
-                with open(os.path.join(BASE_DIR, fname), "rb") as f:
+                with open(os.path.join(ASSETS_DIR, fname), "rb") as f:
                     b64 = base64.b64encode(f.read()).decode()
                 ext = "jpeg" if fname.lower().endswith((".jpg", ".jpeg")) else "png"
                 return b64, ext
@@ -125,7 +128,7 @@ def _load_score_img_b64(filename):
     if filename in _score_img_cache:
         return _score_img_cache[filename]
     try:
-        with open(os.path.join(BASE_DIR, filename), "rb") as f:
+        with open(os.path.join(ASSETS_DIR, filename), "rb") as f:
             b64 = base64.b64encode(f.read()).decode()
     except Exception:
         b64 = ""
@@ -1389,7 +1392,7 @@ def screen_game():
                 unsafe_allow_html=True
             )
         else:
-            st.warning(f"배너 이미지를 찾지 못했습니다. {BASE_DIR} 폴더 파일 목록: {os.listdir(BASE_DIR)}")
+            st.warning(f"배너 이미지를 찾지 못했습니다. {ASSETS_DIR} 폴더 파일 목록: {os.listdir(ASSETS_DIR)}")
             st.markdown('''
             <div style="background:rgba(0,0,0,0.02); padding:24px; border-radius:12px; text-align:center; margin-bottom:16px;">
                 <p style="font-size:15px; color:#444; font-weight:bold;">시작 버튼을 누르면 타이머가 작동합니다.<br>열리는 칸을 정확하게 터치해 주세요!</p>
