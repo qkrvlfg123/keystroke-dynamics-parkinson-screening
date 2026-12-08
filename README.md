@@ -1,6 +1,5 @@
 # 키스트로크 다이내믹스 기반 파킨슨 선별 모델 — 최종 보고서 (PA트라슈)
 
-[![demo](https://img.shields.io/badge/live-demo-blue)](https://keystroke-dynamics-parkinson-screening.streamlit.app)
 [![report](https://img.shields.io/badge/report-PDF-green)](./docs/final_report.pdf)
 
 **데이터 · 피처 선정 · 모델 설계 · 검증 · 점수화 · SHAP 해석 · 데이터 오류 수정 전 과정**
@@ -712,8 +711,8 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-- 배포본: https://keystroke-dynamics-parkinson-screening.streamlit.app (Streamlit Community Cloud. `main` 브랜치에 푸시하면 자동으로 다시 배포된다)
-- 학습된 모델과 컷오프 파일이 들어 있어 학습 없이 실행 가능.
+- **저장소를 받아 위 두 줄이면 바로 뜬다.** 학습된 모델(`parkinson_model_3features.pkl`)과 컷오프(`ml_score_thresholds.json`)가 들어 있어 학습도, 데이터 내려받기도 필요 없다.
+- 배포본은 https://keystroke-dynamics-parkinson-screening.streamlit.app (Streamlit Community Cloud, `main` 에 푸시하면 자동 재배포). 지금은 열람 권한이 닫혀 있어 밖에서 열면 로그인 화면으로 넘어간다 — 머리말에 데모 배지를 걸지 않은 이유다.
 - 모델 파일은 scikit-learn 1.7.2로 저장.
 
 재학습과 재검증은 요약 CSV 필요.
