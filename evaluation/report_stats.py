@@ -2,7 +2,7 @@
 """
 보고서용 통계와 그림 (요약 CSV 필요)
 
-발표 자료에만 남아 있던 값을 코드로 다시 계산해 results/report_stats.json 에 저장한다.
+발표 자료에만 남아 있던 값을 코드로 다시 계산해 results/report_stats.json 에 저장합니다.
 
   1) 데이터 점검        : 결측, 집단 구성, 데이터셋별 구성
   2) 3피처의 집단 비교  : Mann-Whitney 검정, 효과 크기, 피처 간 상관과 VIF

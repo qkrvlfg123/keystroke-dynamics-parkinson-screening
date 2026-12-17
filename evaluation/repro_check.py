@@ -1,4 +1,4 @@
-"""재실행 일치 확인 — 같은 입력으로 두 번 돌려 같은 결과가 나오는지 본다.
+"""재실행 일치 확인 — 같은 입력으로 두 번 돌려 같은 결과가 나오는지 봅니다.
 
 실행
     python evaluation/repro_check.py                      # 데이터 없이 되는 범위만
@@ -6,23 +6,23 @@
     python evaluation/repro_check.py --csv <요약CSV> --write-report
 
 왜 두 번 돌리는지
-    seed 를 박는 것이 목적이 아니라 "같은 입력에 같은 결과"가 목적이다. seed 가 박혀
-    있어도 사전 순회 순서나 경로에 결과가 묻어 들어가면 재실행에서 값이 흔들린다.
-    그래서 두 번째 실행은 조건을 하나 바꾼다 — PYTHONHASHSEED 를 다른 값으로 두고,
-    작업 폴더 경로도 다르게 한다.
+    seed 를 박는 것이 목적이 아니라 "같은 입력에 같은 결과"가 목적입니다. seed 가 박혀
+    있어도 사전 순회 순서나 경로에 결과가 묻어 들어가면 재실행에서 값이 흔들립니다.
+    그래서 두 번째 실행은 조건을 하나 바꿉니다. PYTHONHASHSEED 를 다른 값으로 두고,
+    작업 폴더 경로도 다르게 합니다.
 
 비교 범위
     --csv 를 준 경우
       train_model.py        LOOCV 요약 출력, ml_score_thresholds.json
       report_stats.py       results/report_stats.json 전체 (부트스트랩 신뢰구간 포함)
-      두 실행의 산출을 키 단위로 비교하고, 커밋된 결과 파일과도 맞춰 본다.
+      두 실행의 산출을 키 단위로 비교하고, 커밋된 결과 파일과도 맞춰 봅니다.
     --csv 가 없는 경우
-      check_report_numbers.py 를 두 조건으로 돌려 판정과 출력이 같은지 본다.
+      check_report_numbers.py 를 두 조건으로 돌려 판정과 출력이 같은지 봅니다.
 
 덮지 못하는 범위
     원시 키 입력 177,513행에서 요약 CSV 85행을 만드는 팀 작업 단계(README 2.2)는
-    저장소에 코드가 없어 이 스크립트가 보지 않는다. 그림(PNG) 은 생성 시각이 바이트에
-    섞여 재실행마다 달라지므로 비교하지 않는다.
+    저장소에 코드가 없어 이 스크립트가 보지 않습니다. 그림(PNG) 은 생성 시각이 바이트에
+    섞여 재실행마다 달라지므로 비교하지 않습니다.
 """
 import argparse
 import json
@@ -37,8 +37,8 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parents[1]
 # 임시 폴더에 복사할 파일. 분석에 실제로 쓰이는 코드와, report_stats.py 가 읽는
-# 수정 전 기준값 파일만 옮긴다. ml_score_thresholds.json 은 복사하지 않는다 —
-# 임시 폴더에서 train_model.py 가 새로 만든 것을 읽어야 비교에 뜻이 있다.
+# 수정 전 기준값 파일만 옮깁니다. ml_score_thresholds.json 은 복사하지 않습니다 —
+# 임시 폴더에서 train_model.py 가 새로 만든 것을 읽어야 비교에 뜻이 있습니다.
 COPY = ["data_clean.py", "logic.py", "train_model.py", "evaluation/report_stats.py",
         "results/before_fix/ml_score_thresholds.json"]
 
@@ -54,7 +54,7 @@ def run(cmd, cwd, hashseed):
 
 
 def stage(dst):
-    """분석 코드를 임시 폴더에 복사한다."""
+    """분석 코드를 임시 폴더에 복사합니다."""
     for rel in COPY:
         src = ROOT / rel
         out = dst / rel
@@ -65,7 +65,7 @@ def stage(dst):
 
 
 def numeric_lines(text):
-    """train_model.py 의 출력에서 수치가 있는 줄만 남긴다(진행 메시지·경고 제외)."""
+    """train_model.py 의 출력에서 수치가 있는 줄만 남깁니다(진행 메시지·경고 제외)."""
     keep = []
     for line in text.splitlines():
         s = line.strip()
@@ -76,7 +76,7 @@ def numeric_lines(text):
 
 
 def flatten(obj, prefix=""):
-    """중첩 dict 를 '키.키' 형태의 평평한 사전으로 바꿔 값 하나 단위로 비교한다."""
+    """중첩 dict 를 '키.키' 형태의 평평한 사전으로 바꿔 값 하나 단위로 비교합니다."""
     out = {}
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -123,7 +123,7 @@ def with_data(csv, raw, bad, report):
     runs = {}
     try:
         for name, hashseed in (("A", "0"), ("B", "12345")):
-            # 실행마다 경로가 다르다. 경로가 결과에 섞이면 여기서 드러난다.
+            # 실행마다 경로가 다릅니다. 경로가 결과에 섞이면 여기서 드러납니다.
             d = stage(tmp / f"run{name}_{hashseed}")
             rc1, so1, se1 = run(["train_model.py", csv], d, hashseed)
             if rc1 != 0:
@@ -160,18 +160,18 @@ def with_data(csv, raw, bad, report):
         if not w:
             report.append(f"report_stats.json {n}개 항목 일치")
 
-        # 커밋된 결과와의 대조. 다르면 라이브러리 버전 차이를 먼저 의심한다.
+        # 커밋된 결과와의 대조. 다르면 라이브러리 버전 차이를 먼저 의심합니다.
         committed = json.loads((ROOT / "results" / "report_stats.json").read_text(encoding="utf-8"))
         fa, fb = flatten(a["stats"]), flatten(committed)
         keys = sorted(set(fa) | set(fb))
-        # 세 가지를 나눠 본다. 있고 없고의 차이와 값의 차이는 뜻이 다르다.
+        # 세 가지를 나눠 봅니다. 있고 없고의 차이와 값의 차이는 뜻이 다릅니다.
         #   gone   : 커밋본에 있는데 이번 실행에 없음 - 입력을 주지 않아 그 블록이
-        #            통째로 만들어지지 않은 경우다(예: --raw 없이 돌리면 raw_cause_check).
-        #            재현이 깨진 것이 아니므로 비교 범위 밖으로 적는다.
+        #            통째로 만들어지지 않은 경우입니다(예: --raw 없이 돌리면 raw_cause_check).
+        #            재현이 깨진 것이 아니므로 비교 범위 밖으로 적습니다.
         #   fresh  : 이번 실행에만 있음 - 커밋본을 만든 뒤 항목이 늘어난 것.
-        #   moved  : 양쪽에 다 있는데 값이 다름 - 이것만 재현 여부의 근거가 된다.
-        # 버전 문자열은 환경을 적어 둔 메타데이터이지 결과값이 아니다. 비교에서 빼고
-        # 따로 적는다. 넣어 두면 버전이 다를 때마다 "값이 다름"이 한 건씩 잡힌다.
+        #   moved  : 양쪽에 다 있는데 값이 다름 - 이것만 재현 여부의 근거가 됩니다.
+        # 버전 문자열은 환경을 적어 둔 메타데이터이지 결과값이 아닙니다. 비교에서 빼고
+        # 따로 적습니다. 넣어 두면 버전이 다를 때마다 "값이 다름"이 한 건씩 잡힙니다.
         META = {"sklearn_version"}
         v_commit, v_now = committed.get("sklearn_version"), a["stats"].get("sklearn_version")
         report.append(f"환경 기록 - 커밋 당시 sklearn {v_commit}, 이번 실행 {v_now}"
@@ -187,10 +187,10 @@ def with_data(csv, raw, bad, report):
             report.append(f"이번 실행에만 있는 항목 {len(fresh)}/{len(keys)}개 - "
                           f"커밋본을 만든 뒤 늘어난 항목: {fresh[:4]}")
         if moved:
-            # 수치가 달라지면 버전과 무관하게 미달로 센다. 이 저장소는 scikit-learn
+            # 수치가 달라지면 버전과 무관하게 미달로 셉니다. 이 저장소는 scikit-learn
             # 1.7.2 에서 1.9.0 으로 올라가도 165개 항목의 값이 보존된다는 것을 README
-            # 에 적어 두었고, 그 주장이 깨지는지를 바로 이 비교가 지킨다. 버전 차이가
-            # 원인일 수 있으므로 양쪽 버전을 함께 찍어 먼저 의심할 곳을 알려준다.
+            # 에 적어 두었고, 그 주장이 깨지는지를 바로 이 비교가 지킵니다. 버전 차이가
+            # 원인일 수 있으므로 양쪽 버전을 함께 찍어 먼저 의심할 곳을 알려줍니다.
             bad.append(f"커밋된 results/report_stats.json 과 값이 다른 항목 {len(moved)}/{len(keys)}개"
                        f" - 먼저 볼 것은 라이브러리 버전(커밋 당시 sklearn {v_commit},"
                        f" 이번 실행 {v_now}). 버전 차이가 원인이면 그 사실을 문서에 적고"
@@ -221,9 +221,9 @@ def without_data(bad, report):
         bad.append("check_report_numbers.py 의 판정이나 출력이 조건에 따라 달라짐")
         bad.append(f"    {outs[0]}\n    vs\n    {outs[1]}")
     elif outs[0][0] != 0:
-        # 두 실행이 서로 같아도 검사 자체가 실패(0 아님)했다면 통과로 적으면 안 된다.
+        # 두 실행이 서로 같아도 검사 자체가 실패(0 아님)했다면 통과로 적으면 안 됩니다.
         bad.append(f"check_report_numbers.py 가 두 조건에서 똑같이 실패함(종료 코드 {outs[0][0]}) "
-                   "- 문서 수치와 커밋된 결과가 어긋난 상태다")
+                   "- 문서 수치와 커밋된 결과가 어긋난 상태입니다")
     else:
         report.append("check_report_numbers.py 를 두 조건(PYTHONHASHSEED 0/12345, 서로 다른 작업 폴더)"
                       "으로 돌려 종료 코드 0 와 출력 일치")
@@ -235,7 +235,7 @@ def main():
     ap.add_argument("--raw", default=None, help="원시 키 입력 CSV(선택). 주면 비교 범위가 넓어짐")
     ap.add_argument("--write-report", action="store_true", help="results/repro_report.md 를 갱신")
     ap.add_argument("--selftest", action="store_true",
-                    help="이 검사 자체의 역방향 시험 - 일부러 고장 내고 미달이 뜨는지 본다")
+                    help="이 검사 자체의 역방향 시험 - 일부러 고장 내고 미달이 뜨는지 봅니다")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
@@ -290,8 +290,8 @@ def main():
             "## 덮지 못한 범위", "",
             "- 원시 키 입력 177,513행에서 요약 CSV 85행을 만드는 정제·요약 단계(README 2.2)는 "
             "저장소에 코드가 없어 비교 대상이 아님.",
-            "- 그림 파일(PNG)은 생성 시각이 바이트에 섞여 재실행마다 달라지므로 비교하지 않는다.",
-            "- `evaluation/nested_cv_shap.py` 는 `shap` 설치가 필요해 이 비교에 넣지 않는다. "
+            "- 그림 파일(PNG)은 생성 시각이 바이트에 섞여 재실행마다 달라지므로 비교하지 않습니다.",
+            "- `evaluation/nested_cv_shap.py` 는 `shap` 설치가 필요해 이 비교에 넣지 않습니다. "
             "그 산출(`results/nested_cv_shap.json`)은 `evaluation/check_report_numbers.py` 가 "
             "문서 수치와 대조함.",
             "",
@@ -310,11 +310,11 @@ SELFTEST_SELF = "evaluation/repro_check.py"     # 이 파일의 저장소 안 �
 
 
 def _selftest_copy(dst):
-    """git 이 추적하는 파일만 복사한다. 데이터·가상환경·.git 은 빠진다."""
+    """git 이 추적하는 파일만 복사합니다. 데이터·가상환경·.git 은 빠집니다."""
     out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"],
                          capture_output=True, text=True, encoding="utf-8")
     if out.returncode != 0:
-        raise RuntimeError("git ls-files 실패 - 저장소 안에서 실행해야 한다")
+        raise RuntimeError("git ls-files 실패 - 저장소 안에서 실행해야 합니다")
     for rel in [r for r in out.stdout.split(chr(0)) if r]:
         src, tgt = ROOT / rel, dst / rel
         if not src.is_file():
@@ -324,17 +324,17 @@ def _selftest_copy(dst):
 
 
 def selftest():
-    """일부러 고장 내고 이 검사가 미달을 내는지 본다.
+    """일부러 고장 내고 이 검사가 미달을 내는지 봅니다.
 
     왜 필요한지
         재실행 일치 확인이 "통과" 라고 적는 것만 봐서는 그 판정이 실제로 작동하는지
-        알 수 없다. 2026-12-06 에 대조 도구가 두 번 똑같이 실패해도 "종료 코드 1 과
-        출력 일치" 가 통과 항목으로 적히고 전체 판정이 통과(0)로 끝나는 구멍이 있었다.
-        실패를 두 번 똑같이 재현했다는 이유로 통과가 되는 셈이었다.
+        알 수 없습니다. 2026-12-06 에 대조 도구가 두 번 똑같이 실패해도 "종료 코드 1 과
+        출력 일치" 가 통과 항목으로 적히고 전체 판정이 통과(0)로 끝나는 구멍이 있었습니다.
+        실패를 두 번 똑같이 재현했다는 이유로 통과가 되는 셈이었습니다.
 
     대조(변조하지 않은 상태가 통과하는지)
-        이 스크립트를 변조 없이 돌리는 것이 곧 대조이고, CI 가 그 실행을 이미 한다.
-        그래서 여기서는 변조한 쪽만 돌린다. 둘을 같이 봐야 "변조를 잡는다" 가 성립한다.
+        이 스크립트를 변조 없이 돌리는 것이 곧 대조이고, CI 가 그 실행을 이미 합니다.
+        그래서 여기서는 변조한 쪽만 돌립니다. 둘을 같이 봐야 "변조를 잡는다" 가 성립합니다.
     """
     cases = [
         ("S01 대조 도구가 0 이 아닌 코드로 끝남",
@@ -355,11 +355,11 @@ def selftest():
             if not target.is_file():
                 results.append((name, False, f"대조 도구를 찾지 못함: {SELFTEST_CHECKER}"))
                 continue
-            # 대조 도구를 짧은 대체본으로 통째로 바꾼다. 앞에 끼우는 방식은 쓰지 않는다 -
+            # 대조 도구를 짧은 대체본으로 통째로 바꿉니다. 앞에 끼우는 방식은 쓰지 않습니다 -
             # 대상 파일에 from __future__ 가 있으면 "맨 앞에 와야 한다" 는 SyntaxError 가
             # 나고, 그러면 의도한 분기가 아니라 '종료 코드 0 아님' 분기로 떨어진다
-            # (marswalk/pipeline_selftest.py 20행에서 실제로 그렇게 됐다). 여기서 보는 것은
-            # 대조 도구의 내용이 아니라 종료 코드와 출력이므로 대체본으로 충분하다.
+            # (marswalk/pipeline_selftest.py 20행에서 실제로 그렇게 됐습니다). 여기서 보는 것은
+            # 대조 도구의 내용이 아니라 종료 코드와 출력이므로 대체본으로 충분합니다.
             target.write_text(chr(10).join(inject) + chr(10), encoding="utf-8")
             env = dict(os.environ)
             env["PYTHONHASHSEED"] = "0"
@@ -376,7 +376,7 @@ def selftest():
             shutil.rmtree(d, ignore_errors=True)
 
     print("=== 재실행 일치 검사의 역방향 시험 ===")
-    print("변조한 사본에서 미달(종료 코드 0 아님)이 떠야 통과다.")
+    print("변조한 사본에서 미달(종료 코드 0 아님)이 떠야 통과입니다.")
     print("")
     for name, ok, why in results:
         mark = "잡아냄" if ok else "놓침"

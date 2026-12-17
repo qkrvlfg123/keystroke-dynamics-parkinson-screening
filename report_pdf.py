@@ -31,7 +31,7 @@ from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen import canvas
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-_ASSETS_DIR = os.path.join(_BASE_DIR, "assets")   # green.png 등 그림 (app.py 와 같은 폴더를 본다)
+_ASSETS_DIR = os.path.join(_BASE_DIR, "assets")   # green.png 등 그림 (app.py 와 같은 폴더를 봅니다)
 
 
 def _emoji_image_for_score(score: float):
@@ -95,7 +95,7 @@ def build_report_pdf(
     games: list[dict] | None = None,
     is_sample: bool = False,
 ) -> bytes:
-    """리포트 PDF 를 만들어 bytes 로 반환한다."""
+    """리포트 PDF 를 만들어 bytes 로 반환합니다."""
     _ensure_fonts()
     letters = letters or []
     games = games or []

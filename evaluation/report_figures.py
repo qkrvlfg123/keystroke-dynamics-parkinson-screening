@@ -24,7 +24,8 @@ FINAL3 = ["hold_std", "left_cv", "hold_p90"]
 C1, C2, C3, C4 = "#257de0", "#f47230", "#00b894", "#f2a600"
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 plt.rcParams.update({
-    "font.family": "Malgun Gothic",   # Windows 기본 한글 글꼴. 다른 OS에서는 설치된 한글 글꼴 이름으로 바꿀 것
+    "font.family": ["Malgun Gothic", "AppleGothic", "NanumGothic",
+                    "Noto Sans CJK KR", "DejaVu Sans"],   # Windows 기본 한글 글꼴. 다른 OS에서는 설치된 한글 글꼴 이름으로 바꿀 것
     "axes.unicode_minus": False, "figure.dpi": 150, "savefig.dpi": 150, "savefig.bbox": "tight",
     "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "axes.titlecolor": INK,
     "axes.titlesize": 11, "axes.titleweight": "bold", "axes.titlelocation": "left",
@@ -122,7 +123,7 @@ def main():
     ax.set_xticks(range(len(stages))); ax.set_xticklabels([s_[0] for s_ in stages], color=INK)
     ax.set_xlim(-0.5, len(stages) - 0.5); ax.set_ylim(0.42, 1.1)
     ax.set_ylabel("평가 폴드 AUC (5겹 × 10회 반복)")
-    ax.set_title("검증 방식별 AUC — 고르는 과정을 교차검증 안에 넣을수록 낮아지는 값")
+    ax.set_title("검증 방식별 AUC — 선택 과정을 교차검증 안에 넣을수록 낮아짐")
     ax.grid(axis="x", visible=False)
     save(fig, "nested_cv_auc.png")
 

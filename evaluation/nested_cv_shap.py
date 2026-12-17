@@ -8,9 +8,9 @@
        docs/img/shap_oof_beeswarm.png, docs/img/shap_rf_dependence.png
 
 [검증하려는 것]
-  train_model.py의 LOOCV AUC 0.860은 "피처 3개를 같은 85명으로 고른 뒤" 계산한 값이다.
-  피처 선택과 모델 선택이 평가 데이터를 이미 본 상태라 낙관적으로 치우친다.
-  이 스크립트는 그 편향이 얼마나 되는지를 단계별로 분리해서 잰다.
+  train_model.py의 LOOCV AUC 0.860은 "피처 3개를 같은 85명으로 고른 뒤" 계산한 값입니다.
+  피처 선택과 모델 선택이 평가 데이터를 이미 본 상태라 낙관적으로 치우칩니다.
+  이 스크립트는 그 편향이 얼마나 되는지를 단계별로 분리해서 잽니다.
 
   A. 고정 3피처 + 로지스틱 회귀 LOOCV         (기존 수치 재현, 부트스트랩 신뢰구간 추가)
   B. 고정 3피처 + 로지스틱 회귀, 반복 5-fold  (분할 운에 따른 흔들림 확인)
@@ -52,7 +52,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 warnings.filterwarnings("ignore", category=UserWarning)
-plt.rcParams["font.family"] = ["Malgun Gothic", "NanumGothic", "DejaVu Sans"]
+plt.rcParams["font.family"] = ["Malgun Gothic", "AppleGothic", "NanumGothic",
+                               "Noto Sans CJK KR", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +62,7 @@ RES = ROOT / "results"
 SEED = 42
 
 FIXED3 = ["hold_std", "left_cv", "hold_p90"]
-# 타이핑에서 계산한 지표만 후보로 쓴다.
+# 타이핑에서 계산한 지표만 후보로 씁니다.
 # 제외: updrs108(임상 점수), afTap·sTap(별도 태핑 검사), nqScore(원논문 모델의 출력) → 라벨 정보가 새는 변수
 NON_TYPING = {"pID", "gt", "dataset", "session_file", "n_keys", "updrs108", "afTap", "sTap", "nqScore"}
 
@@ -73,7 +74,7 @@ N_PERM = 200
 # 모델 후보 (README 의 6개 모델 비교에 대응)
 # ---------------------------------------------------------------------------
 def candidate_grid(with_selection: bool):
-    """GridSearchCV용 파라미터 그리드. 파이프라인의 'clf' 단계를 통째로 바꿔 가며 비교한다."""
+    """GridSearchCV용 파라미터 그리드. 파이프라인의 'clf' 단계를 통째로 바꿔 가며 비교합니다."""
     models = [
         {"clf": [LogisticRegression(max_iter=5000, random_state=SEED)], "clf__C": [0.1, 1.0, 10.0]},
         {"clf": [SVC(kernel="rbf", probability=False, random_state=SEED)], "clf__C": [0.1, 1.0, 10.0]},
@@ -93,7 +94,7 @@ def candidate_grid(with_selection: bool):
 def base_pipeline(with_selection: bool):
     steps = [("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]
     if with_selection:
-        # 단변량 F검정으로 상위 k개. 학습 fold 안에서만 계산되므로 평가 fold의 라벨을 보지 않는다.
+        # 단변량 F검정으로 상위 k개. 학습 fold 안에서만 계산되므로 평가 fold의 라벨을 보지 않습니다.
         steps.append(("select", SelectKBest(f_classif, k=3)))
     steps.append(("clf", LogisticRegression(max_iter=5000)))
     return Pipeline(steps)
@@ -189,7 +190,7 @@ def permutation_test(X, y):
 # SHAP (out-of-fold)
 # ---------------------------------------------------------------------------
 def oof_shap(df, y):
-    """5-fold로 나눠, 각 사람의 SHAP을 그 사람을 학습에 쓰지 않은 모델로 계산한다."""
+    """5-fold로 나눠, 각 사람의 SHAP을 그 사람을 학습에 쓰지 않은 모델로 계산합니다."""
     X = df[FIXED3].to_numpy()
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
     shap_lr = np.zeros_like(X, dtype=float)
@@ -214,7 +215,7 @@ def oof_shap(df, y):
 
     def summary(S):
         mean_abs = np.abs(S).mean(axis=0)
-        # 평균은 극단값 몇 명에 끌려갈 수 있어 중앙값도 함께 본다
+        # 평균은 극단값 몇 명에 끌려갈 수 있어 중앙값도 함께 봅니다
         median_abs = np.median(np.abs(S), axis=0)
         # 방향: 피처 값과 SHAP 값의 순위상관 (양수 = 값이 클수록 PD 쪽)
         direction = [float(pd.Series(X_imp_all[:, j]).corr(pd.Series(S[:, j]), method="spearman"))
@@ -248,7 +249,7 @@ def plot_auc(results):
     ax.set_xticks([1, 2, 3], labels)
     ax.set_ylabel("평가 fold AUC (5-fold × 10회 반복)")
     ax.set_ylim(0.3, 1.08)
-    ax.set_title("검증 방식별 AUC — 선택 과정을 교차검증 안에 넣을수록 낮아진다")
+    ax.set_title("검증 방식별 AUC — 선택 과정을 교차검증 안에 넣을수록 낮아짐")
     fig.tight_layout()
     fig.savefig(IMG / "nested_cv_auc.png", dpi=150)
     plt.close(fig)
@@ -293,7 +294,7 @@ def main():
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from data_clean import clean_summary
-    # 손 구분 계산이 되지 않은 참여자 1명의 손 관련 지표를 결측으로 바꾼다 (data_clean.py 참고)
+    # 손 구분 계산이 되지 않은 참여자 1명의 손 관련 지표를 결측으로 바꿉니다 (data_clean.py 참고)
     df = clean_summary(pd.read_csv(args.csv))
     y = df["gt"].astype(int).to_numpy()
     cand = [c for c in df.columns if c not in NON_TYPING]

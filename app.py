@@ -62,13 +62,13 @@ CSS = _load_css()
 # 🆕 앱 폴더 기준 경로 (opening.mp4 위치 계산용)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VIDEO_PATH = os.path.join(BASE_DIR, "opening.mp4")
-# 이미지는 전부 assets/ 에 둔다. 저장소 루트에 그림 파일이 깔려 있으면
-# 코드 · 문서와 섞여 읽기 어렵다
+# 이미지는 전부 assets/ 에 둡니다. 저장소 루트에 그림 파일이 깔려 있으면
+# 코드 · 문서와 섞여 읽기 어렵습니다
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 LOGO_PATH = os.path.join(ASSETS_DIR, "logo.png")
 
 def _load_logo_b64():
-    """logo.png 를 base64 로 미리 읽어둔다. 없으면 빈 문자열(로고 미표시)."""
+    """logo.png 를 base64 로 미리 읽어둡니다. 없으면 빈 문자열(로고 미표시)."""
     try:
         with open(LOGO_PATH, "rb") as f:
             return base64.b64encode(f.read()).decode()
@@ -106,7 +106,7 @@ ICON_DOG_B64 = _load_icon_b64("icon_dog.png")
 PAW_PAD_B64 = _load_icon_b64("paw pad.png")
 
 def _find_and_load_banner_b64():
-    """assets/ 에서 '트라슈'와 '배너'가 들어간 이미지 파일을 자동으로 찾아 로드한다.
+    """assets/ 에서 '트라슈'와 '배너'가 들어간 이미지 파일을 자동으로 찾아 로드합니다.
     파일명 공백/자소결합 방식 차이와 무관하게 동작하도록 함."""
     try:
         for fname in os.listdir(ASSETS_DIR):
@@ -447,7 +447,7 @@ div[data-baseweb="popover"] div[data-baseweb="menu"]{
 </style>
 """, unsafe_allow_html=True)
 
-# 로직/차트 모듈 로드 실패 시 조용히 넘기지 않고 진짜 원인을 보여준다.
+# 로직/차트 모듈 로드 실패 시 조용히 넘기지 않고 진짜 원인을 보여줍니다.
 if not LOGIC_AVAILABLE:
     st.error(
         "분석 모듈(charts/logic) 로드에 실패했습니다. 필요한 패키지가 설치되지 않았을 수 있어요.\n\n"
@@ -572,7 +572,7 @@ def today_str():
     return f"{d.year}-{d.month:02d}-{d.day:02d}"
 
 def ensure_daily_letter():
-    """그날 하루 동안 유지될 힐링레터를 날짜가 바뀔 때만 랜덤으로 새로 뽑아둔다."""
+    """그날 하루 동안 유지될 힐링레터를 날짜가 바뀔 때만 랜덤으로 새로 뽑아둡니다."""
     if ss.daily_letter_date != today_str():
         try:
             letter = random.choice(HEAL_LETTERS)
@@ -604,7 +604,7 @@ def goto(screen):
 # 🎬 오프닝 영상
 # ============================================================
 def render_intro_video():
-    """opening.mp4 를 전체 화면으로 자동재생하고, 영상이 끝나면(또는 문제가 생기면) 자동으로 온보딩 화면으로 전환한다."""
+    """opening.mp4 를 전체 화면으로 자동재생하고, 영상이 끝나면(또는 문제가 생기면) 자동으로 온보딩 화면으로 전환합니다."""
 
     if not os.path.exists(VIDEO_PATH):
         ss.intro_done = True
@@ -1326,9 +1326,9 @@ def screen_letter():
 
         features = letter_result.get("features")
 
-        # 점수 출처는 ML 하나로 통일한다.
+        # 점수 출처는 ML 하나로 통일합니다.
         # rhythmScore(휴리스틱)는 스케일이 다른 별개 지표이므로 절대 'score' 자리에 넣지 않고
-        # 참고용 메타데이터로만 저장한다. features 가 없으면 ML 계산 불가 → 중립 50.
+        # 참고용 메타데이터로만 저장합니다. features 가 없으면 ML 계산 불가 → 중립 50.
         if features:
             ml_score = logic.predict_parkinson(features)
         else:

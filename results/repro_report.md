@@ -2,7 +2,7 @@
 
 확인 날짜 2026-12-05. 생성 도구 `evaluation/repro_check.py`.
 
-같은 입력으로 두 번 실행해 산출을 비교한 기록. 두 번째 실행은 조건을 하나 바꿈 — `PYTHONHASHSEED` 를 다른 값으로 두고 작업 폴더 경로도 다르게 둔다.
+같은 입력으로 두 번 실행해 산출을 비교한 기록. 두 번째 실행은 조건을 하나 바꿈 — `PYTHONHASHSEED` 를 다른 값으로 두고 작업 폴더 경로도 다르게 둡니다.
 
 ## 환경
 
@@ -26,6 +26,6 @@
 
 ## 덮지 못한 범위
 
-- 원시 키 입력 177,513행에서 요약 CSV 85행을 만드는 정제·요약 단계(README 2.2)는 저장소에 코드가 없어 비교 대상이 아니다.
-- 그림 파일(PNG)은 생성 시각이 바이트에 섞여 재실행마다 달라지므로 비교하지 않는다.
-- `evaluation/nested_cv_shap.py` 는 `shap` 설치가 필요해 이 비교에 넣지 않는다. 그 산출(`results/nested_cv_shap.json`)은 `evaluation/check_report_numbers.py` 가 문서 수치와 대조한다.
+- 원시 키 입력 177,513행에서 요약 CSV 85행을 만드는 정제·요약 단계(README 2.2)는 저장소에 코드가 없어 비교 대상이 아닙니다.
+- 그림 파일(PNG)은 생성 시각이 바이트에 섞여 재실행마다 달라지므로 비교하지 않습니다.
+- `evaluation/nested_cv_shap.py` 는 `shap` 설치가 필요해 이 비교에 넣지 않습니다. 그 산출(`results/nested_cv_shap.json`)은 `evaluation/check_report_numbers.py` 가 문서 수치와 대조합니다.

@@ -44,18 +44,18 @@ HEAL_LETTERS = [
 ]
 
 # ---------- raw 키스트로크 → 요약 ----------
-# 학습 데이터(MIT 요약 CSV)의 변수 정의를 따라 브라우저가 넘긴 입력에서 같은 3변수를 근사 계산한다:
+# 학습 데이터(MIT 요약 CSV)의 변수 정의를 따라 브라우저가 넘긴 입력에서 같은 3변수를 근사 계산합니다:
 #   · 정리 범위 : hold_time ∈ [0.03, 0.4] 초
-#   · 왼손 키   : QWERTY 왼쪽 위치의 키 (q w e r t a s d f g z x c v b). 브라우저가 event.code 로 판별해 넘긴다
+#   · 왼손 키   : QWERTY 왼쪽 위치의 키 (q w e r t a s d f g z x c v b). 브라우저가 event.code 로 판별해 넘깁니다
 #   · hold_std  : 누름시간 표본표준편차(ddof=1)
 #   · hold_p90  : 누름시간 90퍼센타일(numpy 선형보간)
 #   · left_cv   : 왼손 누름시간의 변동계수 (std(ddof=1)/mean)
 LEFT_KEYS = set("qwertasdfgzxcvb")
 HOLD_LO, HOLD_HI = 0.03, 0.4
-MIN_LEFT_STROKES = 5   # 왼손 타수가 이보다 적으면 변동계수를 계산하지 않는다
+MIN_LEFT_STROKES = 5   # 왼손 타수가 이보다 적으면 변동계수를 계산하지 않습니다
 
 def summarize_strokes(strokes):
-    """브라우저가 넘긴 raw 스트로크 리스트를 학습 데이터의 변수 정의에 맞춰 요약한다.
+    """브라우저가 넘긴 raw 스트로크 리스트를 학습 데이터의 변수 정의에 맞춰 요약합니다.
     strokes: [{"h": hold_seconds, "k": key_char}, ...]
     반환: (features_dict, 유효_타수)
     """
@@ -70,9 +70,9 @@ def summarize_strokes(strokes):
         holds.append(h)
         if str(st.get("k", "")).lower() in LEFT_KEYS:
             left.append(h)
-    # 계산할 수 없는 값은 0 이 아니라 결측(NaN)으로 둔다.
-    # 0 은 '변동이 전혀 없다'는 뜻이라 모델이 강한 '안정' 신호로 읽는다(left_cv 의 계수가 가장 크다).
-    # NaN 은 파이프라인의 SimpleImputer 가 학습 데이터의 중앙값으로 채운다.
+    # 계산할 수 없는 값은 0 이 아니라 결측(NaN)으로 둡니다.
+    # 0 은 '변동이 전혀 없다'는 뜻이라 모델이 강한 '안정' 신호로 읽습니다(left_cv 의 계수가 가장 큽니다).
+    # NaN 은 파이프라인의 SimpleImputer 가 학습 데이터의 중앙값으로 채웁니다.
     nan = float("nan")
     hold_std = float(np.std(holds, ddof=1)) if len(holds) > 1 else nan
     hold_p90 = float(np.percentile(holds, 90)) if holds else nan
@@ -91,13 +91,13 @@ FEATURE_ORDER = [
 ]
 
 # 학습 데이터(MIT)의 hold 계열은 모두 '초' 단위.
-# 밀리초(ms)로 넘어오면 값이 1000배가 되어 모델 입력 범위를 벗어난다.
-# 아래 가드는 hold_p90 이 초 단위로는 나올 수 없는 크기일 때 ms 로 보고 보정한다.
+# 밀리초(ms)로 넘어오면 값이 1000배가 되어 모델 입력 범위를 벗어납니다.
+# 아래 가드는 hold_p90 이 초 단위로는 나올 수 없는 크기일 때 ms 로 보고 보정합니다.
 _HOLD_MAX_SECONDS = 3.0  # 사람이 키를 3초 이상 누르고 있을 일은 없음
 
 
 def _coerce_features(features_dict):
-    """3개 피처를 순서대로 float 로 만들고, 명백한 ms 스케일이면 초로 보정한다."""
+    """3개 피처를 순서대로 float 로 만들고, 명백한 ms 스케일이면 초로 보정합니다."""
     vals = {}
     for k in FEATURE_ORDER:
         v = features_dict.get(k)
@@ -120,7 +120,7 @@ def predict_parkinson(features_dict):
     if parkinson_model is None:
         return 50
 
-    # 브라우저가 raw 스트로크 리스트를 넘기면 summarize_strokes 로 요약한다.
+    # 브라우저가 raw 스트로크 리스트를 넘기면 summarize_strokes 로 요약합니다.
     if isinstance(features_dict, (list, tuple)):
         summarized, n_kept = summarize_strokes(features_dict)
         features_dict = summarized
@@ -167,9 +167,9 @@ def clamp(v, lo, hi):
 # ---------- 점수 밴드 ----------
 def band_for(score):
     """
-    안정도 점수(=100x(1-파킨슨확률))를 3구간으로 분류한다.
+    안정도 점수(=100x(1-파킨슨확률))를 3구간으로 분류합니다.
     상한 upper(안정 경계, 민감도 85%) / 하한 lower(상담 경계, 특이도 85%)는
-    ml_score_thresholds.json 에서 읽는다. 파일이 없으면 66.6 / 49.9 를 사용한다.
+    ml_score_thresholds.json 에서 읽습니다. 파일이 없으면 66.6 / 49.9 를 사용합니다.
     """
 
     if ml_thresholds is not None and "upper" in ml_thresholds and "lower" in ml_thresholds:

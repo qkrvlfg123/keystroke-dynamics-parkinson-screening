@@ -8,9 +8,9 @@
 - 구간: 상한=민감도>=T 최소점 / 하한=특이도>=T 최대점 (회색지대>=5점, T=0.85부터)
 - 출력: parkinson_model_3features.pkl, ml_score_thresholds.json
   ※ 앱에서는 브라우저(index.html)가 키별 누름 시간과 키 위치만 넘기고,
-    logic.py 의 summarize_strokes 가 같은 3변수를 계산한다.
-    학습에 쓴 요약값은 MIT 정제 파이프라인 산출물이라 앱의 계산값과 차이가 있을 수 있다
-    (상관 약 0.92, 발표 당시 기록). README 의 LOOCV 수치와 컷오프는 이 요약값 기준이다.
+    logic.py 의 summarize_strokes 가 같은 3변수를 계산합니다.
+    학습에 쓴 요약값은 MIT 정제 파이프라인 산출물이라 앱의 계산값과 차이가 있을 수 있습니다
+    (상관 약 0.92, 발표 당시 기록). README 의 LOOCV 수치와 컷오프는 이 요약값 기준입니다.
 """
 import os, sys, json
 import numpy as np, pandas as pd, joblib
@@ -28,7 +28,7 @@ FEATURES = ["hold_std", "left_cv", "hold_p90"]
 
 from data_clean import clean_summary
 
-# 손 구분 계산이 되지 않은 참여자 1명의 left_cv(=0)를 결측으로 바꾼다 (data_clean.py 참고)
+# 손 구분 계산이 되지 않은 참여자 1명의 left_cv(=0)를 결측으로 바꿉니다 (data_clean.py 참고)
 df = clean_summary(pd.read_csv(CSV))
 X, y = df[FEATURES], df["gt"]
 yb = y.astype(int).values
