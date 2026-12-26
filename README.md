@@ -1,5 +1,7 @@
 # 키스트로크 다이내믹스 기반 파킨슨 선별 모델 — 최종 보고서 (PA트라슈)
 
+[![파킨슨 조기 선별 모델 한 장 요약 슬라이드](docs/img/portfolio_slide.jpg)](docs/img/portfolio_slide.jpg)
+
 [![demo](https://img.shields.io/badge/live-demo-blue)](https://keystroke-dynamics-parkinson-screening.streamlit.app)
 [![report](https://img.shields.io/badge/report-PDF-green)](./docs/final_report.pdf)
 
